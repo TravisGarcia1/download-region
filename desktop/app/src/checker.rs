@@ -153,10 +153,7 @@ async fn ready(app: &AppHandle, manual: bool) -> Option<(Install, Look)> {
     let mut look = refresh(app).await?;
     let Some(install) = look.install.take() else {
         let mut inner = core.lock();
-        inner.notice = Some(
-            "Download Region looks for Steam again in 15 minutes."
-                .to_owned(),
-        );
+        inner.notice = Some("Download Region looks for Steam again in 15 minutes.".to_owned());
         inner.retry_at = Some(now() + plan::BUSY_RETRY);
         return None;
     };
