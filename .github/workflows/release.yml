@@ -54,7 +54,7 @@ jobs:
       - run: npm ci
       - run: npm run desktop:ui
       - run: node desktop/app/write-notices.ts
-      - run: npx tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
+      - run: npx --no tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
         working-directory: desktop/app
       - run: ./desktop/app/check-installer.ps1
         shell: pwsh
@@ -94,7 +94,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VERSION: ${{ needs.build.outputs.version }}
-        run: npx tauri signer sign --app-version "$VERSION" "out/${INSTALLER}"
+        run: npx --no tauri signer sign --app-version "$VERSION" "out/${INSTALLER}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signature
@@ -126,6 +126,7 @@ jobs:
       # minisign catches a key that doesn't match the one the app trusts before anyone downloads.
       - name: Verify the signature against the app's public key
         run: |
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends minisign
           node -p 'require("./desktop/app/tauri.conf.json").plugins.updater.pubkey' | base64 -d > key.pub
           base64 -d "out/${INSTALLER}.sig" > installer.minisig
