@@ -4,6 +4,8 @@ const executablePath = process.env.PW_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // The tests mostly wait on timers, so they run fine side by side on a 2-core CI runner.
+  workers: 4,
   use: {
     baseURL: "http://localhost:4173",
     ...(executablePath ? { launchOptions: { executablePath } } : {}),

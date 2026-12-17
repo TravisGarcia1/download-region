@@ -37,7 +37,9 @@ test("offers the heavier test when the quick test hits its data limit", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
   await expect(page.locator("#best-speed")).toContainText("+ Mbps", { timeout: 20_000 });
-  await page.getByRole("button", { name: "Run the heavier test for an exact number" }).click();
+  await page
+    .getByRole("button", { name: "Run the heavier test to measure your full speed" })
+    .click();
   await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await expect(page.locator("#capped-note")).toBeHidden();
 });
