@@ -1,5 +1,5 @@
 # Builds the Store package from a release build. Run from the repo root on Windows with the
-# Windows SDK installed, after `npm run desktop:ui`, `desktop/app/notices.ps1` and
+# Windows SDK installed, after `npm run desktop:ui`, `node desktop/app/write-notices.ts` and
 # `cargo build --release -p downloadregion-app` in desktop/.
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
