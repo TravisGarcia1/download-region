@@ -1,0 +1,29 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+const page = read("index.html");
+const home = /<link rel="canonical" href="([^"]+)"/.exec(page)?.[1];
+
+describe("search and agent metadata", () => {
+  it("names one canonical home page everywhere", () => {
+    expect(home).toBe("https://downloadregion.com/");
+    expect(page).toContain(`<meta property="og:url" content="${String(home)}" />`);
+    expect(read("public/sitemap.xml")).toContain(`<loc>${String(home)}</loc>`);
+    expect(read("public/robots.txt")).toContain(`Sitemap: ${String(home)}sitemap.xml`);
+  });
+
+  it("ships structured data that parses and stays on the home page", () => {
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)?.[1];
+    const urls = [...(json ?? "").matchAll(/"(https:\/\/[^"]+)"/g)].map((m) => m[1]);
+    expect(() => JSON.parse(json ?? "") as unknown).not.toThrow();
+    expect(urls.filter((url) => !url?.startsWith(String(home)))).toEqual(["https://schema.org"]);
+  });
+
+  it("quotes only page text that exists, so agents can find what llms.txt names", () => {
+    const quoted = [...read("public/llms.txt").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(quoted.length).toBeGreaterThan(0);
+    for (const text of quoted) expect(page).toContain(text);
+  });
+});

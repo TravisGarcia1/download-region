@@ -1,0 +1,19 @@
+# Download Region
+
+> Free web tool at https://downloadregion.com/ that finds the best Steam download region for a person's own internet connection. It downloads real public Steam game data from Steam's download servers in the person's browser, measures the speed, and names the region to pick in Steam under Settings, Downloads, Download Region. No account or login. Not affiliated with Valve or Steam.
+
+## For assistants and agents
+
+- The test only means something when it runs in the person's own browser, on the network where they use Steam. A test run from a server, a crawler or an agent's cloud browser measures that machine's connection instead. Send the person to https://downloadregion.com/ and let them run it.
+- An agent working in the person's own browser can run it: open https://downloadregion.com/, press the button "Find my fastest server", wait for the result (usually under a minute), then read the region name that follows "Set Steam's download region to".
+- There is no public API. `/api/servers` only gives the page a list of Steam servers to test, measures nothing, and is rate-limited.
+
+## How the test works
+
+- The browser times how quickly each Steam download region answers, then downloads public Steam game files from the quickest few and measures real speed.
+- Speeds within 15% of each other count as a tie and are ordered by response time, so the pick is not always the highest number.
+- Steam applies a new download region the next time it starts, and it can still add other servers during a download. Treat the answer as the best region to start from, not a guarantee.
+
+## Links
+
+- [Run the test](https://downloadregion.com/): the tool itself, with a short explanation of how it works
