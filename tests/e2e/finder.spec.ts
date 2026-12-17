@@ -174,7 +174,7 @@ test("footer links reach the privacy and terms pages", async ({ page }) => {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await page
-    .getByRole("navigation", { name: "Legal" })
+    .getByRole("navigation", { name: "More pages" })
     .getByRole("link", { name: "Privacy" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();

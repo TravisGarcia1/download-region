@@ -25,7 +25,12 @@ function reserveListRows(): Plugin {
 export default defineConfig({
   plugins: [tailwindcss(), reserveListRows()],
   appType: "mpa",
-  input: ["index.html", "privacy/index.html", "terms/index.html"],
+  input: [
+    "index.html",
+    "privacy/index.html",
+    "terms/index.html",
+    "slow-steam-downloads/index.html",
+  ],
   build: { target: "es2022" },
   // Preview serves the same page-wide headers as Netlify, so the e2e tests run under the real CSP.
   preview: { headers: pageHeaders() },
