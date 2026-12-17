@@ -129,7 +129,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends minisign
           node -p 'require("./desktop/app/tauri.conf.json").plugins.updater.pubkey' | base64 -d > key.pub
           base64 -d "out/${INSTALLER}.sig" > installer.minisig
-          minisign -V -p key.pub -m "out/${INSTALLER}" -x installer.minisig | tee verified.txt
+          minisign -V -p key.pub -m "out/${INSTALLER}" -x installer.minisig > verified.txt
+          cat verified.txt
           grep -qP "\tversion:${VERSION}(\t|$)" verified.txt
       - name: Write the update manifest
         run: |
