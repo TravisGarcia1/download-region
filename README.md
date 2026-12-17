@@ -1,6 +1,21 @@
-# Download Region (downloadregion.com)
+# Download Region
 
-One click finds your fastest Steam download region. No login, nothing stored.
+[downloadregion.com](https://downloadregion.com) finds the best Steam download region for your
+own connection right now. Press one button. No account, nothing to install, no ads.
+
+![Download Region: find your fastest Steam download region](public/og.png)
+
+Steam picks a download region by where you are, and the closest one is often fine. Sometimes it
+isn't the best: a busy region or a slow route through your internet provider can hold a download
+back. Steam's
+[support page on slow downloads](https://help.steampowered.com/en/faqs/view/5AC5-8056-E88F-F3FF)
+suggests trying nearby regions. This page does that for you, from your browser: it times every
+region, then downloads real game data from the quickest few and measures the speed.
+
+Run it on the PC that runs Steam. It can't see your drive or your Steam settings, and a result is
+a snapshot of that moment. After you change the region in Steam (Settings, Downloads), restart
+Steam: it switches when it starts. Odd result?
+[Open an issue](https://github.com/TravisGarcia1/download-region/issues).
 
 ## How it works
 
@@ -10,8 +25,10 @@ One click finds your fastest Steam download region. No login, nothing stored.
 2. The browser times a few tiny requests to one server in each region, from the visitor's own
    connection, and ranks regions by median response time.
 3. For the 3 fastest-answering regions, it downloads real public game-content chunks (known
-   sizes, listed in `shared/steam.json`) with 6 parallel requests for up to 3 seconds or 25 MB, and
-   reports the measured Mbps. The region with the highest measured speed is recommended.
+   sizes, listed in `shared/steam.json`), starting with 6 requests in flight and adding more, up
+   to 48, while chunks still finish quickly. It stops once the speed holds steady, or at 50 MB
+   or 6 seconds per region (the heavier test: 150 MB or 10 seconds). Speeds within 15% of the top
+   count as a tie, and the quickest-answering of those is recommended.
 
 Steam's servers send no CORS headers, so responses are opaque. The page can't read the bytes,
 but Resource Timing reports when each download finished, and chunk sizes are known in advance.
