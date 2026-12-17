@@ -58,6 +58,12 @@ that answer faster, more accurate or easier to act on, or it does not ship.
   means adding their hosts there on purpose, never by accident.
 - **Dependency advisories are fixed or triaged with a written reason**, never
   ignored. Fewer dependencies is a feature.
+- **Every PR gets a Claude security pass on its diff** before merge (the
+  Claude Security plugin's "Scan changes", or `/security-review`), as part of
+  its independent review. CI's workflow audit and secret scan must pass.
+- **Supply chain stays pinned.** Actions are pinned to full commit SHAs,
+  `.npmrc` keeps `ignore-scripts=true`, and Dependabot waits 7 days before
+  proposing a new release.
 
 ## Design
 

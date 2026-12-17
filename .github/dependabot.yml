@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Hijacked releases are usually pulled within days; security updates skip this wait.
+    cooldown:
+      default-days: 7
     ignore:
       # typescript-eslint supports TypeScript below 6.1 as of 2026-12-17.
       - dependency-name: typescript
@@ -20,3 +23,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
