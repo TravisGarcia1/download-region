@@ -100,10 +100,15 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-about@0.9.3
+      - run: ./desktop/app/notices.ps1
+        working-directory: .
       - run: cargo clippy --locked -p downloadregion-app --all-targets -- -D warnings
       - run: cargo test --locked -p downloadregion-app
       # Builds the release exe and the direct-download installer from it.
-      - run: npx tauri build --ci --bundles nsis -- --locked
+      - run: npx tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
         working-directory: desktop/app
       - run: ./desktop/app/msix/pack.ps1
         working-directory: .

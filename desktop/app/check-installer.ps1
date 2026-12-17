@@ -20,6 +20,7 @@ if ($installed.DisplayVersion -ne $config.version) {
 $dir = $installed.InstallLocation.Trim('"')
 $exe = Join-Path $dir $installed.MainBinaryName
 if (-not (Test-Path $exe)) { throw "The installer did not put the app at $exe." }
+if (-not (Test-Path (Join-Path $dir "THIRD-PARTY-NOTICES.txt"))) { throw "The installer did not put THIRD-PARTY-NOTICES.txt in $dir." }
 
 $app = Start-Process $exe -ArgumentList "--background" -PassThru
 Start-Sleep -Seconds 15

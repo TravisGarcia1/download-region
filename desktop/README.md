@@ -126,6 +126,14 @@ The manifest's `Identity` and `PublisherDisplayName` are the values Partner Cent
 Product identity for the reserved name Download Region (publisher Plainworks, Store ID
 9NLQ8JFHDS8L, as of 2026-12-17).
 
+## Third-party notices
+
+`app/notices.ps1` writes `THIRD-PARTY-NOTICES.txt` with the license text of every Rust crate
+built into the app for Windows (from `cargo about`, set up in `about.toml` and `about.hbs`), then
+of the npm packages and the font that the window bundles, which the script lists by name. CI runs
+it before each build, and the Store package and the installer put the file next to the app. When
+the window starts bundling another npm package, add it to that list.
+
 ## Updates
 
 - Store builds: the Microsoft Store installs updates, and the window says so.

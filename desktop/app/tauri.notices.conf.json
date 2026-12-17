@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "resources": { "../target/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt" }
+  }
+}

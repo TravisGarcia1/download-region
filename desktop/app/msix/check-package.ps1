@@ -29,6 +29,8 @@ try {
   $installed = Get-AppxPackage -Name $identity.Name
   if ($null -eq $installed) { throw "Windows does not list $($identity.Name) after installing it." }
   $family = $installed.PackageFamilyName
+  $notices = Join-Path $installed.InstallLocation "THIRD-PARTY-NOTICES.txt"
+  if (-not (Test-Path $notices)) { throw "The package has no $notices." }
 
   Start-Process "shell:AppsFolder\$family!$appId"
   Start-Sleep -Seconds 15

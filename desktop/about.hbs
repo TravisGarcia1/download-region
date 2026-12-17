@@ -1,0 +1,18 @@
+Download Region third-party notices
+
+Download Region is made by Plainworks and is free software under the GNU General Public License,
+version 3 only. Its source code and license: https://github.com/TravisGarcia1/download-region
+
+It includes the open-source software below. Each section names a license, the packages released
+under it and the license text with their copyright notices. The source code of each Rust package
+is on crates.io, at https://crates.io/crates/<name>/<version>.
+{{#each licenses}}
+
+--------------------------------------------------------------------------------
+{{{name}}}, used by:
+{{#each used_by}}
+  {{crate.name}} {{crate.version}}
+{{/each}}
+
+{{{text}}}
+{{/each}}

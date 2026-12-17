@@ -7,3 +7,4 @@ test-results
 desktop/target
 desktop/app/dist
 desktop/app/gen
+desktop/about.hbs
