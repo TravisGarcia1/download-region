@@ -1,6 +1,7 @@
+import { remember } from "./remember";
+
 type Theme = "light" | "dark";
 
-const KEY = "theme";
 const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const browserBars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
@@ -13,15 +14,6 @@ function chosen(): Theme | undefined {
 
 function system(): Theme {
   return systemDark.matches ? "dark" : "light";
-}
-
-function remember(theme: Theme | undefined): void {
-  try {
-    if (theme) localStorage.setItem(KEY, theme);
-    else localStorage.removeItem(KEY);
-  } catch {
-    // Storage can be blocked. The choice then lasts until the page is closed.
-  }
 }
 
 function apply(button: HTMLElement, theme: Theme | undefined): void {
@@ -44,7 +36,7 @@ export function setUpThemeSwitch(button: HTMLElement): void {
   button.addEventListener("click", () => {
     const next: Theme = (chosen() ?? system()) === "dark" ? "light" : "dark";
     const choice = next === system() ? undefined : next;
-    remember(choice);
+    remember("theme", choice);
     apply(button, choice);
   });
 }

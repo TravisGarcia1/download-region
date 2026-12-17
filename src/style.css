@@ -18,7 +18,7 @@
 }
 
 body {
-  @apply bg-bg font-sans text-ink antialiased;
+  @apply flex min-h-svh flex-col bg-bg font-sans text-ink antialiased;
   font-size: 1rem;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
@@ -33,12 +33,16 @@ button {
   touch-action: manipulation;
 }
 
+main {
+  @apply grow;
+}
+
 .wrap {
   @apply mx-auto w-full max-w-[77.5rem] px-5 sm:px-8;
 }
 
 .brand {
-  @apply rounded-sm text-[0.9375rem] font-extrabold whitespace-nowrap sm:text-base;
+  @apply inline-flex min-h-11 items-center rounded-sm text-[0.9375rem] font-extrabold whitespace-nowrap sm:text-base;
   font-stretch: 112%;
 }
 
@@ -48,6 +52,27 @@ button {
 
 .theme {
   @apply -mr-2.5 inline-grid size-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:text-ink;
+}
+
+.switch {
+  @apply inline-flex min-h-11 items-center gap-2 rounded-md text-[0.9375rem] whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink;
+}
+
+.switch-track {
+  @apply relative h-5 w-8 shrink-0 rounded-full ring-[1.5px] ring-mid transition-colors duration-150 ring-inset;
+}
+
+.switch-track::after {
+  @apply absolute top-1 left-1 size-3 rounded-full bg-mid transition-transform duration-150;
+  content: "";
+}
+
+.switch[aria-checked="true"] .switch-track {
+  @apply bg-accent ring-accent;
+}
+
+.switch[aria-checked="true"] .switch-track::after {
+  @apply translate-x-3 bg-on-accent;
 }
 
 .theme[aria-pressed="true"] .sun,
@@ -79,7 +104,7 @@ button {
   @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[0.625rem] px-5 font-semibold whitespace-nowrap text-ink ring-[1.5px] ring-rule transition-colors duration-150 ring-inset hover:bg-track;
 }
 
-:where(a, button):focus-visible,
+:where(a, button, summary):focus-visible,
 #best:focus-visible {
   @apply outline-2 outline-offset-3 outline-focus;
 }
@@ -300,6 +325,10 @@ button {
   @apply mt-5 border-t border-rule sm:columns-2 sm:gap-x-10;
 }
 
+.rest li:empty {
+  @apply border-transparent;
+}
+
 .rest li {
   @apply flex min-h-11 break-inside-avoid items-center justify-between gap-4 border-b border-line;
 }
@@ -309,11 +338,32 @@ button {
 }
 
 .how {
-  @apply mt-10 grid gap-x-10 gap-y-4 border-t border-line pt-12 pb-16 lg:grid-cols-[15rem_minmax(0,1fr)];
+  @apply mt-10 border-t border-line;
+}
+
+.how summary {
+  @apply flex min-h-11 cursor-pointer items-center gap-3 py-6;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    @apply hidden;
+  }
+}
+
+.fold {
+  @apply text-muted transition-colors duration-150;
+}
+
+.how summary:hover .fold {
+  @apply text-ink;
+}
+
+.how[open] .fold {
+  @apply rotate-180;
 }
 
 .how-text {
-  @apply grid max-w-[65ch] gap-4 text-muted;
+  @apply grid max-w-[65ch] gap-4 pb-12 text-muted;
 }
 
 .how + .how {
@@ -336,6 +386,166 @@ button {
   from {
     opacity: 0;
     transform: translateY(10px);
+  }
+}
+
+/* Simple view: the answer in one box, the button under it and a compact list of every region. */
+:root[data-view="simple"] {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  .wrap {
+    @apply max-w-[40rem];
+  }
+
+  .map,
+  .how,
+  #idle .facts,
+  #rest-note,
+  a[href="#about"],
+  .btn-primary .icon,
+  .btn-quiet .icon {
+    @apply hidden;
+  }
+
+  .brand,
+  .headline,
+  .display,
+  .readout,
+  .lists h2,
+  .downloaded .mbps {
+    @apply font-bold;
+    font-stretch: 100%;
+    letter-spacing: normal;
+  }
+
+  .btn-primary,
+  .btn-quiet {
+    @apply min-h-11 px-4;
+  }
+
+  .answer {
+    @apply grid-cols-none border-b-0 pt-2 pb-10 sm:pt-8;
+  }
+
+  .stage {
+    @apply rounded-[0.625rem] border-2 border-line px-4 py-6 sm:px-8 sm:py-8;
+  }
+
+  .stage > * {
+    @apply content-center;
+  }
+
+  .side,
+  #start,
+  #actions {
+    @apply justify-items-start;
+  }
+
+  .side > * {
+    @apply self-start;
+  }
+
+  .headline {
+    @apply text-2xl leading-tight sm:text-3xl;
+  }
+
+  .lead {
+    @apply text-[0.9375rem] font-normal sm:text-lg;
+  }
+
+  .display.fit {
+    @apply text-[1.75rem] leading-[1.1] whitespace-normal sm:text-[2rem];
+  }
+
+  .named {
+    min-height: calc(1.5rem + 0.75rem + 2 * 1.1 * 1.75rem);
+
+    @variant sm {
+      min-height: calc(1.75rem + 0.75rem + 1.1 * 2rem);
+    }
+  }
+
+  .facts {
+    @apply text-base;
+  }
+
+  .readout {
+    @apply text-5xl;
+  }
+
+  #error-text {
+    @apply text-xl;
+  }
+
+  .reveal {
+    animation: none;
+  }
+
+  .track {
+    @apply w-full max-w-80;
+  }
+
+  #capped-note[inert] {
+    @apply hidden;
+  }
+
+  &:has(#result[inert]) .lists {
+    @apply invisible;
+  }
+
+  &:has(#idle:not([inert])) .lists {
+    @apply hidden;
+  }
+
+  .lists {
+    @apply grid-cols-none gap-y-8 pt-0 pb-12;
+  }
+
+  .lists h2 {
+    @apply text-lg;
+  }
+
+  #rank-note {
+    @apply mt-1 text-sm;
+  }
+
+  .downloaded,
+  .rest {
+    @apply mt-3;
+  }
+
+  .rest {
+    @apply sm:gap-x-8;
+  }
+
+  .downloaded li {
+    @apply min-h-14 gap-x-3 py-1;
+  }
+
+  .downloaded .name {
+    @apply text-base;
+  }
+
+  .downloaded .sub {
+    @apply col-span-2 text-sm;
+  }
+
+  .downloaded .mbps,
+  .downloaded .working {
+    @apply row-1;
+  }
+
+  .downloaded .mbps {
+    @apply text-lg;
+  }
+
+  .downloaded .mbps small,
+  .downloaded .working {
+    @apply text-sm;
+  }
+
+  .rest li {
+    @apply min-h-9 gap-3;
   }
 }
 

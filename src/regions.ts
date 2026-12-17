@@ -1,4 +1,6 @@
-import steam from "../shared/steam.json";
+import steam from "../shared/steam.json" with { type: "json" };
+
+export const SPEED_REGIONS = 3;
 
 export interface Region {
   cell: number;

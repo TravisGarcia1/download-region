@@ -8,17 +8,11 @@ import {
   type BoardRow,
 } from "./board";
 import { drawMap } from "./map";
-import {
-  FULL_TEST,
-  QUICK_TEST,
-  SPEED_REGIONS,
-  downloadSpeed,
-  pingAll,
-  type TestSize,
-} from "./measure";
+import { FULL_TEST, QUICK_TEST, downloadSpeed, pingAll, type TestSize } from "./measure";
 import { rankByPing, rankRegions, sameSpeedAsTop, type RegionResult } from "./rank";
-import { REGIONS, type Region } from "./regions";
+import { REGIONS, SPEED_REGIONS, type Region } from "./regions";
 import { setUpThemeSwitch } from "./theme";
+import { setUpSimpleSwitch } from "./view";
 
 type View = "idle" | "running" | "result" | "error";
 
@@ -94,6 +88,7 @@ function drawLive(): void {
   renderRest(
     rest,
     all.filter((r) => !downloading.includes(r)),
+    REGIONS.length,
   );
   drawMap(map, all);
 }
@@ -139,10 +134,12 @@ function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean): void {
   renderDownloaded(
     list,
     all.filter((r) => r.mbps !== undefined),
+    SPEED_REGIONS,
   );
   renderRest(
     rest,
     all.filter((r) => r.mbps === undefined),
+    REGIONS.length,
   );
   drawMap(map, all);
   rankNote.textContent = chunksOk
@@ -241,7 +238,20 @@ for (const id of ["run-full", "again-full"]) {
   el(id).addEventListener("click", () => void run(FULL_TEST));
 }
 el("copy").addEventListener("click", () => void copyBest());
+
+function openSection(hash: string): void {
+  const target = document.getElementById(hash.slice(1));
+  if (target instanceof HTMLDetailsElement) target.open = true;
+}
+
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+  link.addEventListener("click", () => {
+    openSection(link.hash);
+  });
+}
+openSection(location.hash);
 setUpThemeSwitch(el("theme"));
+setUpSimpleSwitch(el("simple"));
 const stage = el("stage");
 stage.style.setProperty("--min-chars", String(Math.min(...REGIONS.map((r) => lineChars(r.name)))));
 stage.style.setProperty("--min-len", String(Math.min(...REGIONS.map((r) => r.name.length))));

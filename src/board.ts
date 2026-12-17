@@ -15,6 +15,14 @@ function span(className: string, text: string): HTMLSpanElement {
   return node;
 }
 
+function emptyRows(count: number): HTMLLIElement[] {
+  return Array.from({ length: Math.max(0, count) }, () => {
+    const row = document.createElement("li");
+    row.setAttribute("aria-hidden", "true");
+    return row;
+  });
+}
+
 function pingText(row: BoardRow): string {
   if (row.state === "idle") return "";
   if (row.pingMs !== undefined) return `${String(row.pingMs)} ms`;
@@ -42,22 +50,16 @@ export function renderDownloaded(list: HTMLElement, rows: readonly BoardRow[], s
     item.append(span("name", row.name), span("sub", sub), speed(row));
     return item;
   });
-  while (items.length < slots) {
-    const slot = document.createElement("li");
-    slot.setAttribute("aria-hidden", "true");
-    items.push(slot);
-  }
-  list.replaceChildren(...items);
+  list.replaceChildren(...items, ...emptyRows(slots - items.length));
 }
 
-export function renderRest(list: HTMLElement, rows: readonly BoardRow[]): void {
-  list.replaceChildren(
-    ...rows.map((row) => {
-      const item = document.createElement("li");
-      item.append(span("name", row.name), span("ms", pingText(row)));
-      return item;
-    }),
-  );
+export function renderRest(list: HTMLElement, rows: readonly BoardRow[], slots = 0): void {
+  const items = rows.map((row) => {
+    const item = document.createElement("li");
+    item.append(span("name", row.name), span("ms", pingText(row)));
+    return item;
+  });
+  list.replaceChildren(...items, ...emptyRows(slots - items.length));
 }
 
 export function lineChars(name: string): number {

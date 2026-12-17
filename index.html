@@ -60,15 +60,19 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
-    <script src="/theme.js"></script>
+    <script src="/prefs.js"></script>
   </head>
   <body>
     <a href="#main" class="skip">Skip to the test</a>
 
     <header class="wrap flex h-16 items-center justify-between sm:h-19">
       <a href="/" class="brand" translate="no">Download Region</a>
-      <div class="flex items-center gap-2 sm:gap-4">
-        <a href="#about" class="link">How it works</a>
+      <div class="flex items-center gap-1.5 sm:gap-4">
+        <a href="#about" class="link max-sm:hidden!">How it works</a>
+        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
+          <span>Simple<span class="max-sm:hidden"> view</span></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
         <button
           id="theme"
           type="button"
@@ -253,7 +257,7 @@
       <section class="lists" aria-label="Results by region">
         <div>
           <h2 id="board-title">Downloaded</h2>
-          <p id="rank-note" class="mt-1.5 min-h-[3.1em] text-muted">
+          <p id="rank-note" class="mt-1.5 min-h-[4.65em] text-muted sm:min-h-[3.1em]">
             The 3 quickest regions download real Steam game data here.
           </p>
           <ol id="list" class="downloaded"></ol>
@@ -267,8 +271,22 @@
         </div>
       </section>
 
-      <section id="about" aria-labelledby="about-title" class="how">
-        <h2 id="about-title">How the test works</h2>
+      <details id="about" class="how">
+        <summary>
+          <h2>How the test works</h2>
+          <svg
+            class="icon fold"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
         <div class="how-text">
           <p>
             Your browser times how quickly each Steam download region answers. The three quickest
@@ -281,10 +299,24 @@
             steamcontent.com. You don't sign in, and the site keeps nothing about you.
           </p>
         </div>
-      </section>
+      </details>
 
-      <section id="questions" aria-labelledby="questions-title" class="how">
-        <h2 id="questions-title">Questions</h2>
+      <details id="questions" class="how">
+        <summary>
+          <h2>Questions</h2>
+          <svg
+            class="icon fold"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
         <div class="how-text faq">
           <div>
             <h3>How do I change my Steam download region?</h3>
@@ -332,7 +364,7 @@
             </p>
           </div>
         </div>
-      </section>
+      </details>
     </main>
 
     <footer class="wrap">

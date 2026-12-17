@@ -5,7 +5,6 @@ import { MIN_MS, average, isStable, summarize, type Transfer } from "./speed";
 const PING_SAMPLES = 4;
 const PING_CONCURRENCY = 3;
 const REQUEST_TIMEOUT_MS = 5000;
-export const SPEED_REGIONS = 3;
 // A 230 KB chunk takes about one round trip, so too few requests in flight leave a fast line idle
 // and the test ranks distance instead of speed. Too many on a slow line split it so thin that
 // every chunk times out. Start small and add requests while chunks still finish quickly.

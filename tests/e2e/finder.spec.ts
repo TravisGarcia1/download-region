@@ -46,7 +46,7 @@ test("shows regions without a download as response time only", async ({ page }) 
   await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
   await expect(page.locator("#list li")).toHaveCount(3);
   await expect(page.getByRole("heading", { name: "Response time only" })).toBeVisible();
-  await expect(page.locator("#rest li")).toHaveText([/France - Paris\s*\d+ ms/]);
+  await expect(page.locator("#rest li:not([aria-hidden])")).toHaveText([/France - Paris\s*\d+ ms/]);
 });
 
 test("offers the heavier test when the quick test hits its data limit", async ({ page }) => {
@@ -118,6 +118,52 @@ test("remembers a light or dark theme choice", async ({ page }) => {
   await page.reload();
   await expect(html).not.toHaveAttribute("data-theme");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
+test("simple view keeps the answer box, lists every region after a test and stays on", async ({
+  page,
+}) => {
+  await mockSteam(page);
+  await page.goto("/");
+  const simple = page.getByRole("switch", { name: /Simple/ });
+  const extras = [".map", "#about", "#questions"].map((s) => page.locator(s));
+  const lists = page.locator(".lists");
+  const heavier = page.getByRole("button", { name: /heavier test/ });
+  await expect(simple).toHaveAttribute("aria-checked", "false");
+  for (const extra of extras) await expect(extra).toBeVisible();
+
+  await simple.click();
+  await page.reload();
+  await expect(simple).toHaveAttribute("aria-checked", "true");
+  for (const extra of extras) await expect(extra).toBeHidden();
+  await expect(lists).toBeHidden();
+  await expect(heavier).toBeVisible();
+
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(lists).toBeVisible();
+  await expect(page.locator("#list li").first()).toContainText("Mbps");
+
+  await simple.click();
+  await page.reload();
+  for (const extra of extras) await expect(extra).toBeVisible();
+});
+
+test("how it works and the questions start collapsed and open on request", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const answer = page.getByText("In Steam, open Settings, then Downloads");
+  await expect(answer).toBeHidden();
+  await page.getByText("Questions", { exact: true }).click();
+  await expect(answer).toBeVisible();
+
+  const about = page.getByText("Your browser times how quickly");
+  await expect(about).toBeHidden();
+  if (isMobile) return;
+  await page.getByRole("link", { name: "How it works" }).click();
+  await expect(about).toBeVisible();
 });
 
 test("footer links reach the privacy and terms pages", async ({ page }) => {

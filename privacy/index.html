@@ -15,15 +15,19 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
-    <script src="/theme.js"></script>
+    <script src="/prefs.js"></script>
   </head>
   <body>
     <a href="#main" class="skip">Skip to the page</a>
 
     <header class="wrap flex h-16 items-center justify-between sm:h-19">
       <a href="/" class="brand" translate="no">Download Region</a>
-      <div class="flex items-center gap-2 sm:gap-4">
-        <a href="/" class="link">Run the test</a>
+      <div class="flex items-center gap-1.5 sm:gap-4">
+        <a href="/" class="link max-sm:hidden!">Run the test</a>
+        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
+          <span>Simple<span class="max-sm:hidden"> view</span></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
         <button
           id="theme"
           type="button"
@@ -117,8 +121,9 @@
       <h2>What your browser keeps</h2>
       <p>
         If you switch between the light and dark theme, your browser saves that choice in its local
-        storage as <code translate="no">theme</code>, so the page looks the same next time. It never
-        leaves your device, and clearing this site's data removes it. The site sets no cookies and
+        storage as <code translate="no">theme</code>, so the page looks the same next time. If you
+        turn on Simple view, it saves that as <code translate="no">view</code> the same way. Neither
+        leaves your device, and clearing this site's data removes both. The site sets no cookies and
         does not fingerprint your browser.
       </p>
 
