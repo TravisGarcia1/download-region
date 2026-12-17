@@ -142,35 +142,42 @@ runs it before each build, and the Store package and the installer put the file 
 
 - Store builds: the Microsoft Store installs updates, and the window says so.
 - The direct download (the installer): once a day it fetches
-  `https://downloadregion.com/app/latest.json`. The address is fixed, so the request carries
-  nothing about you or your PC beyond what any web request does: your IP address and a user agent
-  naming the updater library. When a newer version is listed, it downloads the installer (also
-  hosted on downloadregion.com) and checks its minisign signature against the public key in
-  `app/tauri.conf.json`, including the version the signature was made for, so an old release
-  cannot be passed off as new.
+  `https://downloadregion.com/app/latest.json`, which `public/_redirects` sends on to the
+  `latest.json` attached to the newest GitHub release. Installed copies keep that address, so the
+  files can move later without an app update. The address is fixed, so the request carries nothing
+  about you or your PC beyond what any web request does: your IP address and a user agent naming
+  the updater library. When a newer version is listed, it downloads the installer from that GitHub
+  release and checks its minisign signature against the public key in `app/tauri.conf.json`,
+  including the version the signature was made for, so an old release cannot be passed off as new.
 - With "Install updates automatically" on (the default), the update installs quietly once the
   window is closed and no check or Steam restart is running. The installer restarts the app in the
   background. With it off, the window shows the new version and an install button.
 - Until the release signing key exists, `pubkey` in `tauri.conf.json` is empty and the app never
   looks for updates.
-- The key protects every installed copy: whoever holds it and can publish to downloadregion.com
-  can ship code to every user, and if it is lost no update reaches them again. So, in this order:
-  1. Make the repo public first (Travis chose "Go public, GPL-3.0" on 2026-12-17). On a private
-     repo on GitHub Free, repository secrets reach any workflow on any branch, and a build runs
-     third-party code (every crate's build script, every npm build tool). Environments limited to
-     `main`, with a required reviewer, need a public repo on the Free plan.
-  2. On a trusted PC, run `npx tauri signer generate -w ~/.tauri/downloadregion.key` with a
-     password. Keep the key and password in a password manager and an offline backup, never in
-     Netlify or the repo. Put the public key in `tauri.conf.json`.
-  3. Store the private key and password as `TAURI_SIGNING_PRIVATE_KEY` and
-     `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in a GitHub environment limited to `main`, with Travis
-     as its required reviewer so nothing is signed until he approves the run.
-  4. Build in a job with no secrets. Sign the built installer in a separate job that only runs the
-     signer in that environment: `npx tauri signer sign --app-version <version> <installer>`. The
-     app refuses a signature that is not bound to the version `latest.json` announces. Then
-     publish the installer, its `.sig` and `latest.json` to downloadregion.com. The installer URL
-     inside `latest.json` must point at downloadregion.com too: the privacy page promises that
-     updates come from there.
+
+### Releasing the direct download
+
+The signing key protects every installed copy: whoever holds it and can publish a release can ship
+code to every user, and if it is lost no update reaches them again. Setting it up, once:
+
+1. On a trusted PC, run `npx @tauri-apps/cli@2.13.0 signer generate -w <path to downloadregion.key>`
+   with a password. Keep the key file and password in a password manager plus an offline backup,
+   never in Netlify or the repo. Put the public key it prints in `plugins.updater.pubkey` in
+   `app/tauri.conf.json`.
+2. In the repo's settings, create the environment `release`: deployment branches limited to
+   `main`, Travis as required reviewer. Add `TAURI_SIGNING_PRIVATE_KEY` (the key file's contents)
+   and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` as environment secrets, not repository secrets.
+
+Each release:
+
+1. Raise `version` in `app/tauri.conf.json` and merge to `main`.
+2. Run the Release workflow on `main` from the Actions tab. It builds the installer in a job with no
+   secrets and checks that it installs, starts and uninstalls.
+3. Approve the Sign job. Only that job gets the key, and it runs nothing but the Tauri CLI from the
+   lockfile, signing with `--app-version` so the app refuses the signature for any other version.
+4. The Publish job checks the signature against the public key on `main` with minisign, writes
+   `latest.json`, then tags the commit `v<version>` and publishes the installer, its `.sig` and
+   `latest.json` as a GitHub release. Installed copies find it at their next daily check.
 
 ## Develop
 
