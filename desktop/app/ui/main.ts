@@ -178,18 +178,27 @@ function renderResults(view: View, now: Date): void {
   ui.next.textContent = nextCheck(view, now);
   if (!view.last) {
     ui.resultsTitle.textContent = "No check yet";
-    ui.resultsNote.textContent = "";
-    const empty = document.createElement("li");
-    empty.className = "empty";
-    empty.textContent =
-      "Download Region measures the regions closest to you and the one Steam uses. It runs a few minutes after it starts, then on the schedule below. Check now runs it right away.";
-    ui.board.replaceChildren(empty);
+    ui.resultsNote.textContent = "A check usually takes under a minute:";
+    ui.board.replaceChildren(...checkSteps.map(step));
     ui.board.removeAttribute("data-ranked");
     return;
   }
   ui.resultsTitle.textContent = `Last check ${when(view.last.at, now)}`;
   ui.resultsNote.textContent = deferredNote(view) ?? resultsNote(view.last.duringDownload);
   board(view.last.rows, view.last.current ?? undefined, true);
+}
+
+const checkSteps = [
+  "Pings every Steam region to find the closest ones.",
+  "Downloads from those and from the one Steam uses.",
+  "Ranks them by the speed it measured.",
+];
+
+function step(text: string): HTMLLIElement {
+  const item = document.createElement("li");
+  item.className = "step";
+  item.textContent = text;
+  return item;
 }
 
 function deferredNote(view: View): string | undefined {

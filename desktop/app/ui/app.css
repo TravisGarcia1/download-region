@@ -105,8 +105,8 @@ body {
   @apply min-h-[11rem] border-t border-line;
 }
 
-.empty {
-  @apply max-w-[30rem] pt-3 text-muted;
+.step {
+  @apply border-b border-line py-2.5 text-muted;
 }
 
 .row {
