@@ -128,10 +128,7 @@
       </p>
 
       <h2>The Windows app</h2>
-      <p>
-        The app is not released yet. This is what it does, and this page will change if that changes
-        before release.
-      </p>
+      <p>This is what the app reads, changes and connects to.</p>
       <ul>
         <li>
           It reads Steam's settings file <code translate="no">config.vdf</code> for the Download
@@ -151,15 +148,18 @@
         </li>
         <li>
           Before its first change, it saves a full copy of <code translate="no">config.vdf</code>,
-          account name included, next to the original in Steam's config folder, so you can put your
-          old region back. The copy stays on your PC until you delete it.
+          account name included, next to the original in Steam's config folder, so you can restore
+          your old region. The copy stays on your PC until you delete it, even if you uninstall the
+          app. Uninstalling doesn't change Steam's region back, so restore your old one in the app
+          first if you want it.
         </li>
         <li>
           In its own folder on your PC (<code translate="no"
             >%LOCALAPPDATA%\com.downloadregion.app</code
           >), it saves its settings and its latest check: when it ran, which region Steam was set
-          to, and the speeds it measured. The uninstaller deletes this folder if you tick “Delete
-          application data”.
+          to, and the speeds it measured. Uninstalling the Microsoft Store version deletes the files
+          it created there. The uninstaller of the version downloaded from this site deletes the
+          folder if you tick “Delete the application data”.
         </li>
         <li>
           It connects to Steam's server directory at api.steampowered.com and to the download
