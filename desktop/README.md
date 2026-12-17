@@ -152,8 +152,8 @@ runs it before each build, and the Store package and the installer put the file 
 - With "Install updates automatically" on (the default), the update installs quietly once the
   window is closed and no check or Steam restart is running. The installer restarts the app in the
   background. With it off, the window shows the new version and an install button.
-- Until the release signing key exists, `pubkey` in `tauri.conf.json` is empty and the app never
-  looks for updates.
+- Debug builds never look for updates, and neither does a build whose `pubkey` in
+  `tauri.conf.json` is empty.
 
 ### Releasing the direct download
 
