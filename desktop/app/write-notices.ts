@@ -17,8 +17,9 @@ import {
 } from "./notices.ts";
 
 const out = "desktop/target/THIRD-PARTY-NOTICES.txt";
-// Crates published without any license file. Each text here was copied from the crate's own
-// repository at the published version.
+// License texts for crates published without any license file, copied from each crate's
+// repository at its published commit. selectors' repository has none either, so its file is
+// the MPL-2.0 text, which carries no copyright line.
 const missingFiles = "desktop/app/notices";
 const windowPackages = ["zod", "tailwindcss"];
 
