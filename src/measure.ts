@@ -1,15 +1,34 @@
 import { median, type RegionResult } from "./rank";
 import { CHUNKS, type RegionServers } from "./regions";
+import { MIN_MS, average, isStable, summarize, type Transfer } from "./speed";
 
 const PING_SAMPLES = 4;
 const PING_CONCURRENCY = 3;
 const REQUEST_TIMEOUT_MS = 5000;
 export const SPEED_REGIONS = 3;
-const SPEED_WORKERS = 6;
-const SPEED_MS = 3000;
-// Keeps a full run under the 75 MB the page promises: warm-up plus in-flight requests add about
-// 2.8 MB per region on top of this cap.
-const SPEED_BYTE_CAP = 22_000_000;
+// A 230 KB chunk takes about one round trip, so too few requests in flight leave a fast line idle
+// and the test ranks distance instead of speed. Too many on a slow line split it so thin that
+// every chunk times out. Start small and add requests while chunks still finish quickly.
+const START_IN_FLIGHT = 6;
+const MAX_IN_FLIGHT = 48;
+const FAST_CHUNK_MS = 1000;
+const CHUNK_TIMEOUT_MS = 10_000;
+
+export interface TestSize {
+  byteCap: number;
+  maxMs: number;
+}
+
+// Measured on a 250 Mbps line (2026-12-17): stopping at 15 to 25 MB read 84 to 201 Mbps, inside
+// TCP ramp-up. 50 MB is enough below about 150 Mbps; faster lines get an "N+" reading and can
+// run the heavier test.
+export const QUICK_TEST: TestSize = { byteCap: 50_000_000, maxMs: 6000 };
+export const FULL_TEST: TestSize = { byteCap: 150_000_000, maxMs: 10_000 };
+
+export interface Speed {
+  mbps: number;
+  capped: boolean;
+}
 
 const pending = new Map<string, (entry: PerformanceResourceTiming) => void>();
 new PerformanceObserver((list) => {
@@ -21,16 +40,21 @@ new PerformanceObserver((list) => {
 
 // Steam's servers send no CORS headers, so responses are opaque: the body can't be read, but
 // Resource Timing still reports when the last byte arrived.
-async function load(url: string): Promise<PerformanceResourceTiming> {
+async function load(
+  url: string,
+  stop?: AbortSignal,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<PerformanceResourceTiming> {
   const done = new Promise<PerformanceResourceTiming>((resolve) => pending.set(url, resolve));
-  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = stop ? AbortSignal.any([stop, timeout]) : timeout;
   try {
     await fetch(url, { mode: "no-cors", cache: "no-store", signal });
     return await Promise.race([
       done,
       new Promise<never>((_, reject) => {
         signal.addEventListener("abort", () => {
-          reject(new Error(`Timed out: ${url}`));
+          reject(new Error(`Aborted: ${url}`));
         });
       }),
     ]);
@@ -79,34 +103,80 @@ export async function pingAll(
   return results;
 }
 
+const WARM_UP_BYTES = CHUNKS.reduce((sum, c) => sum + c.bytes, 0);
+
 async function warmUp(host: string): Promise<boolean> {
   const results = await Promise.allSettled(
-    CHUNKS.map((c) => load(unique(`https://${host}${c.path}`))),
+    CHUNKS.map((c) => load(unique(`https://${host}${c.path}`), undefined, CHUNK_TIMEOUT_MS)),
   );
   return results.every((r) => r.status === "fulfilled");
 }
 
-export async function downloadSpeed(region: RegionServers): Promise<number | undefined> {
+export async function downloadSpeed(
+  region: RegionServers,
+  onProgress?: (mbps: number) => void,
+  size: TestSize = QUICK_TEST,
+): Promise<Speed | undefined> {
   const warm = await Promise.all(region.hosts.map(warmUp));
   const hosts = region.hosts.filter((_, i) => warm[i]);
   if (hosts.length === 0) return undefined;
-  let bytes = 0;
+  const transfers: Transfer[] = [];
+  const stop = new AbortController();
+  const workers: Promise<void>[] = [];
+  const inFlight = new Map<number, number>();
+  // Requests are counted at full size when they start, so warm-up, aborted chunks and
+  // everything still in flight stay inside the cap.
+  const budget = size.byteCap - region.hosts.length * WARM_UP_BYTES;
+  let committed = 0;
+  let requests = 0;
   let next = 0;
+  let stopAt = Infinity;
   const start = performance.now();
+  const horizon = () => Math.min(performance.now() - start, ...inFlight.values());
+  const finish = (at: number) => {
+    stopAt = Math.min(stopAt, at);
+    stop.abort();
+  };
   const worker = async (id: number) => {
     const host = hosts[id % hosts.length] ?? "";
-    while (performance.now() - start < SPEED_MS && bytes < SPEED_BYTE_CAP) {
+    while (!stop.signal.aborted) {
       const chunk = CHUNKS[next++ % CHUNKS.length];
       if (!chunk) return;
+      if (committed + chunk.bytes > budget) return;
+      committed += chunk.bytes;
+      const request = requests++;
+      inFlight.set(request, performance.now() - start);
+      let entry: PerformanceResourceTiming;
       try {
-        await load(unique(`https://${host}${chunk.path}`));
-        bytes += chunk.bytes;
+        entry = await load(unique(`https://${host}${chunk.path}`), stop.signal, CHUNK_TIMEOUT_MS);
       } catch {
         return;
+      } finally {
+        inFlight.delete(request);
+      }
+      const transfer = {
+        start: entry.startTime - start,
+        end: entry.responseEnd - start,
+        bytes: chunk.bytes,
+      };
+      transfers.push(transfer);
+      const settled = horizon();
+      const progress = summarize(transfers, settled);
+      if (progress !== undefined) onProgress?.(progress);
+      if (transfer.end >= size.maxMs || isStable(transfers, settled)) {
+        finish(settled);
+      } else if (entry.duration < FAST_CHUNK_MS && workers.length < MAX_IN_FLIGHT) {
+        workers.push(worker(workers.length));
       }
     }
   };
-  await Promise.all(Array.from({ length: SPEED_WORKERS }, (_, i) => worker(i)));
-  const seconds = (performance.now() - start) / 1000;
-  return bytes > 0 ? Math.round((bytes * 8) / seconds / 1e6) : undefined;
+  for (let i = 0; i < START_IN_FLIGHT; i++) workers.push(worker(i));
+  // The array grows while it is awaited; for-of sees workers added along the way.
+  for (const w of workers) await w;
+  const until = Math.min(stopAt, Math.max(0, ...transfers.map((t) => t.end)));
+  // A run that used its whole budget before the speed settled never reached the line's top speed.
+  const full = committed + Math.max(...CHUNKS.map((c) => c.bytes)) > budget;
+  const capped = full && until < MIN_MS;
+  const mbps = capped ? average(transfers, until) : summarize(transfers, until);
+  return mbps === undefined ? undefined : { mbps, capped };
 }

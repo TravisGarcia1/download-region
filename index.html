@@ -28,8 +28,11 @@
           One click downloads real game data from Steam's servers, measures your actual speed, and
           tells you which download region to pick. No login, nothing stored.
         </p>
-        <div>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
           <button id="run" type="button" class="btn">Find my fastest server</button>
+          <button id="run-full" type="button" class="link">
+            Run a heavier test for fast connections
+          </button>
         </div>
       </section>
 
@@ -37,7 +40,8 @@
         <div id="idle" class="grid gap-2">
           <p class="font-medium">Your result will show here.</p>
           <p class="text-muted">
-            The test takes about 20 seconds and downloads up to 75 MB of real Steam game data.
+            The test takes about 20 seconds and downloads up to 150 MB of real Steam game data. The
+            heavier test is more exact above 150 Mbps and uses up to 450 MB.
           </p>
         </div>
 
@@ -64,6 +68,14 @@
               <span id="best-speed" class="num text-ink"></span> download,
               <span id="best-ms" class="num"></span> response time
             </p>
+          </div>
+          <div id="capped-note" class="grid justify-items-start gap-1" hidden>
+            <p class="text-muted">
+              The quick test hit its 50 MB limit early, so your speed is at least this.
+            </p>
+            <button id="again-full" type="button" class="link">
+              Run the heavier test for an exact number
+            </button>
           </div>
           <div class="flex flex-wrap gap-3">
             <button id="copy" type="button" class="btn-quiet">Copy region name</button>

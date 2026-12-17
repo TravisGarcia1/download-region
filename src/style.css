@@ -40,6 +40,10 @@ body {
   @apply min-h-12 rounded-xl bg-primary px-6 text-lg font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-strong disabled:opacity-60;
 }
 
+.link {
+  @apply min-h-11 rounded text-left font-medium text-primary underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-primary-strong disabled:opacity-60;
+}
+
 .btn-quiet {
   @apply min-h-11 rounded-lg border border-line bg-surface px-4 font-medium transition-colors duration-150 hover:bg-track;
 }

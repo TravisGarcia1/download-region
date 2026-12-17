@@ -1,6 +1,15 @@
 import { loadServers } from "./api";
-import { SPEED_REGIONS, downloadSpeed, pingAll } from "./measure";
+import {
+  FULL_TEST,
+  QUICK_TEST,
+  SPEED_REGIONS,
+  downloadSpeed,
+  pingAll,
+  type TestSize,
+} from "./measure";
 import { rankByPing, rankRegions, type RegionResult } from "./rank";
+
+const formatMbps = (r: RegionResult) => `${String(r.mbps)}${r.capped === true ? "+" : ""} Mbps`;
 
 type View = "idle" | "running" | "result" | "error";
 
@@ -25,6 +34,7 @@ const views: Record<View, HTMLElement> = {
   error: el("error"),
 };
 const runButton = button("run");
+const runFullButton = button("run-full");
 const copyButton = button("copy");
 const status = el("status");
 const bar = el("bar");
@@ -66,7 +76,7 @@ function renderList(ranked: readonly RegionResult[]): void {
       track.append(fill);
       row.append(
         cell(r.region.name, i === 0 ? "font-semibold" : ""),
-        cell(r.mbps === undefined ? "" : `${String(r.mbps)} Mbps`, "num text-right"),
+        cell(r.mbps === undefined ? "" : formatMbps(r), "num text-right"),
         cell(
           r.pingMs === undefined ? "no reply" : `${String(r.pingMs)} ms`,
           "num text-right text-muted",
@@ -78,7 +88,7 @@ function renderList(ranked: readonly RegionResult[]): void {
   );
 }
 
-async function measure(): Promise<RegionResult[]> {
+async function measure(size: TestSize): Promise<RegionResult[]> {
   setProgress("Getting Steam's server list", 0);
   const { regions, chunksOk } = await loadServers();
   el("rank-note").textContent = chunksOk
@@ -96,28 +106,35 @@ async function measure(): Promise<RegionResult[]> {
     .slice(0, chunksOk ? SPEED_REGIONS : 0);
   for (const [i, r] of candidates.entries()) {
     setProgress(`Measuring download speed from ${r.region.name}`, (regions.length + i) / total);
-    r.mbps = await downloadSpeed(r.region);
+    const speed = await downloadSpeed(r.region, undefined, size);
+    r.mbps = speed?.mbps;
+    r.capped = speed?.capped === true;
   }
   setProgress("Done", 1);
   return rankRegions(pinged);
 }
 
-async function run(): Promise<void> {
+let lastSize = QUICK_TEST;
+
+async function run(size: TestSize): Promise<void> {
+  lastSize = size;
   runButton.disabled = true;
+  runFullButton.disabled = true;
   ranking.hidden = true;
   show("running");
   status.focus();
   try {
-    const ranked = await measure();
+    const ranked = await measure(size);
     const best = ranked[0];
     if (best?.pingMs === undefined) {
       throw new NoRegionsError();
     }
     el("best").textContent = best.region.name;
     el("best-speed").textContent =
-      best.mbps === undefined ? "Speed not measured" : `${String(best.mbps)} Mbps`;
+      best.mbps === undefined ? "Speed not measured" : formatMbps(best);
     el("best-ms").textContent = `${String(best.pingMs)} ms`;
     copyButton.textContent = "Copy region name";
+    el("capped-note").hidden = !(best.capped === true && size === QUICK_TEST);
     renderList(ranked);
     ranking.hidden = false;
     show("result");
@@ -131,6 +148,7 @@ async function run(): Promise<void> {
     el("error-text").focus();
   } finally {
     runButton.disabled = false;
+    runFullButton.disabled = false;
   }
 }
 
@@ -145,7 +163,11 @@ async function copyBest(): Promise<void> {
   }
 }
 
-for (const id of ["run", "again", "retry"]) {
-  el(id).addEventListener("click", () => void run());
+el("run").addEventListener("click", () => void run(QUICK_TEST));
+for (const id of ["again", "retry"]) {
+  el(id).addEventListener("click", () => void run(lastSize));
+}
+for (const id of ["run-full", "again-full"]) {
+  el(id).addEventListener("click", () => void run(FULL_TEST));
 }
 copyButton.addEventListener("click", () => void copyBest());

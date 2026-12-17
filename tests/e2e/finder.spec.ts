@@ -6,7 +6,7 @@ const regions = [
   { cell: 52, name: "Australia - Sydney", load: 20, hosts: ["cache1-syd1.steamcontent.com"] },
 ];
 const pingDelayMs: Record<string, number> = { ord1: 120, lhr1: 20, syd1: 250 };
-const chunkDelayMs: Record<string, number> = { ord1: 10, lhr1: 80, syd1: 150 };
+const chunkDelayMs: Record<string, number> = { ord1: 10, lhr1: 1100, syd1: 1200 };
 
 async function mockSteam(page: Page): Promise<void> {
   await page.route("**/api/servers", (route) =>
@@ -30,6 +30,16 @@ test("one click recommends the region with the fastest download", async ({ page 
   const rows = page.locator("#list li");
   await expect(rows).toHaveCount(3);
   await expect(rows.last()).toContainText("Australia - Sydney");
+});
+
+test("offers the heavier test when the quick test hits its data limit", async ({ page }) => {
+  await mockSteam(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best-speed")).toContainText("+ Mbps", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Run the heavier test for an exact number" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
+  await expect(page.locator("#capped-note")).toBeHidden();
 });
 
 test("shows a clear error when the server list is down", async ({ page }) => {

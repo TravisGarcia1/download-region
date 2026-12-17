@@ -4,9 +4,12 @@ export interface RegionResult {
   region: RegionServers;
   pingMs: number | undefined;
   mbps: number | undefined;
+  capped?: boolean;
 }
 
 const TIE_MS = 5;
+// Back-to-back runs on one line differed by up to about 25%, so speeds within 15% count as equal.
+const SPEED_TIE = 0.85;
 
 export function median(values: readonly number[]): number | undefined {
   if (values.length === 0) return undefined;
@@ -27,8 +30,11 @@ export function rankByPing(results: readonly RegionResult[]): RegionResult[] {
 
 export function rankRegions(results: readonly RegionResult[]): RegionResult[] {
   const byPing = rankByPing(results);
-  const measured = byPing
-    .filter((r) => r.mbps !== undefined)
+  const measured = byPing.filter((r) => r.mbps !== undefined);
+  const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));
+  const near = measured.filter((r) => r.capped === true || (r.mbps ?? 0) >= top * SPEED_TIE);
+  const rest = measured
+    .filter((r) => !near.includes(r))
     .sort((a, b) => (b.mbps ?? 0) - (a.mbps ?? 0));
-  return [...measured, ...byPing.filter((r) => r.mbps === undefined)];
+  return [...near, ...rest, ...byPing.filter((r) => r.mbps === undefined)];
 }

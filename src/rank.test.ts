@@ -52,4 +52,19 @@ describe("rankRegions", () => {
     ]);
     expect(ranked.map((r) => r.region.name)).toEqual(["fastest", "closest", "unmeasured"]);
   });
+
+  it("treats speeds within 15% as a tie and prefers the lower response time", () => {
+    const ranked = rankRegions([
+      result("far", 150, 50, 240),
+      result("near", 20, 50, 225),
+      result("slow", 10, 50, 120),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["near", "far", "slow"]);
+  });
+
+  it("counts a capped reading as tied with the top speed", () => {
+    const capped = { ...result("capped", 40, 50, 280), capped: true };
+    const ranked = rankRegions([result("top", 60, 50, 400), capped]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["capped", "top"]);
+  });
 });
