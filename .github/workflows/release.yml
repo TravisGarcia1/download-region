@@ -1,0 +1,166 @@
+name: Release
+
+# Publishes the direct-download installer for the version in desktop/app/tauri.conf.json as a
+# GitHub release. Run it on main. Signing waits for a reviewer in the release environment.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  INSTALLER: DownloadRegion-setup-x64.exe
+
+jobs:
+  build:
+    name: Build installer
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        name: Check the version is new and updates are signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./desktop/app/tauri.conf.json").version')
+          pubkey=$(node -p 'require("./desktop/app/tauri.conf.json").plugins.updater.pubkey')
+          if [ -z "$pubkey" ]; then
+            echo "::error::The updater public key in desktop/app/tauri.conf.json is empty."
+            exit 1
+          fi
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${version}" --silent 2>/dev/null; then
+            echo "::error::v${version} is already tagged. Raise the version first."
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      # No caches here: a release builds only from what main's lockfiles name.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run desktop:ui
+      - run: node desktop/app/write-notices.ts
+      - run: npx --no tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
+        working-directory: desktop/app
+      - run: ./desktop/app/check-installer.ps1
+        shell: pwsh
+      - run: |
+          mkdir out
+          cp desktop/target/release/bundle/nsis/*-setup.exe "out/${INSTALLER}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: out/
+          retention-days: 7
+          if-no-files-found: error
+
+  # The only job that sees the signing key. It runs nothing but the Tauri CLI from the lockfile.
+  sign:
+    name: Sign installer
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      actions: read # gh run download
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Download the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name installer --dir out
+      - name: Sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: npx --no tauri signer sign --app-version "$VERSION" "out/${INSTALLER}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signature
+          path: out/${{ env.INSTALLER }}.sig
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # gh run download
+      contents: write # creates the tag and the release
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the installer and its signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name installer --dir out
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name signature --dir out
+      # Tauri's key and signature files are base64-wrapped minisign files. Checking them here with
+      # minisign catches a key that doesn't match the one the app trusts before anyone downloads.
+      - name: Verify the signature against the app's public key
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends minisign
+          node -p 'require("./desktop/app/tauri.conf.json").plugins.updater.pubkey' | base64 -d > key.pub
+          base64 -d "out/${INSTALLER}.sig" > installer.minisig
+          minisign -V -p key.pub -m "out/${INSTALLER}" -x installer.minisig > verified.txt
+          cat verified.txt
+          grep -qP "\tversion:${VERSION}(\t|$)" verified.txt
+      - name: Write the update manifest
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${INSTALLER}"
+          jq -n \
+            --arg version "$VERSION" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg url "$url" \
+            --rawfile signature "out/${INSTALLER}.sig" \
+            '{version: $version, pub_date: $date,
+              platforms: {"windows-x86_64": {signature: ($signature | rtrimstr("\n")), url: $url}}}' \
+            > out/latest.json
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(sha256sum "out/${INSTALLER}" | cut -d' ' -f1)
+          cat > notes.md <<EOF
+          Download Region ${VERSION} for Windows 10 and 11. The installer updates itself; the
+          Microsoft Store version updates through the Store.
+
+          The installer isn't code-signed, so Windows may warn before it runs. Choose More info,
+          then Run anyway.
+
+          SHA-256 of ${INSTALLER}: \`${sha}\`
+          EOF
+          gh release create "v${VERSION}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Download Region ${VERSION}" \
+            --notes-file notes.md \
+            "out/${INSTALLER}" "out/${INSTALLER}.sig" out/latest.json
