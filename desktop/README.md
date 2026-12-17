@@ -126,6 +126,18 @@ The manifest's `Identity` and `PublisherDisplayName` are the values Partner Cent
 Product identity for the reserved name Download Region (publisher Plainworks, Store ID
 9NLQ8JFHDS8L, as of 2026-12-17).
 
+## Third-party notices
+
+`app/write-notices.ts` writes `THIRD-PARTY-NOTICES.txt`: our own license, then every license file
+(`LICENSE*`, `COPYING*`, `NOTICE*`) of each Rust crate that `cargo tree` compiles for Windows,
+copied as the crate ships it, then those of the npm packages and the font the window bundles. CI
+runs it before each build, and the Store package and the installer put the file next to the app.
+
+- A crate published without a license file stops the script. Copy its license from the crate's
+  repository at the published commit (`.cargo_vcs_info.json` names it) into
+  `app/notices/<crate>.txt`.
+- When the window starts bundling another npm package, add it to `windowPackages` in the script.
+
 ## Updates
 
 - Store builds: the Microsoft Store installs updates, and the window says so.

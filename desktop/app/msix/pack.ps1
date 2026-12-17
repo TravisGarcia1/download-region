@@ -1,5 +1,5 @@
 # Builds the Store package from a release build. Run from the repo root on Windows with the
-# Windows SDK installed, after `npm run desktop:ui` and
+# Windows SDK installed, after `npm run desktop:ui`, `node desktop/app/write-notices.ts` and
 # `cargo build --release -p downloadregion-app` in desktop/.
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
@@ -16,7 +16,7 @@ $layout = "$out/layout"
 
 Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory "$layout/images" | Out-Null
-Copy-Item desktop/target/release/download-region-app.exe $layout
+Copy-Item desktop/target/release/download-region-app.exe, desktop/target/THIRD-PARTY-NOTICES.txt $layout
 Copy-Item desktop/app/msix/images/*.png "$layout/images"
 (Get-Content desktop/app/msix/AppxManifest.xml -Raw).Replace('Version="0.0.0.0"', "Version=`"$version`"") |
   Set-Content "$layout/AppxManifest.xml" -NoNewline -Encoding utf8

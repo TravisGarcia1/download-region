@@ -100,10 +100,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
+      - run: node desktop/app/write-notices.ts
+        working-directory: .
       - run: cargo clippy --locked -p downloadregion-app --all-targets -- -D warnings
       - run: cargo test --locked -p downloadregion-app
       # Builds the release exe and the direct-download installer from it.
-      - run: npx tauri build --ci --bundles nsis -- --locked
+      - run: npx tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
         working-directory: desktop/app
       - run: ./desktop/app/msix/pack.ps1
         working-directory: .

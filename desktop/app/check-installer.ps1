@@ -20,6 +20,7 @@ if ($installed.DisplayVersion -ne $config.version) {
 $dir = $installed.InstallLocation.Trim('"')
 $exe = Join-Path $dir $installed.MainBinaryName
 if (-not (Test-Path $exe)) { throw "The installer did not put the app at $exe." }
+if (-not (Test-Path (Join-Path $dir "THIRD-PARTY-NOTICES.txt"))) { throw "The installer did not put THIRD-PARTY-NOTICES.txt in $dir." }
 
 $app = Start-Process $exe -ArgumentList "--background" -PassThru
 Start-Sleep -Seconds 15
@@ -38,6 +39,7 @@ $uninstall = Start-Process (Join-Path $dir "uninstall.exe") -ArgumentList "/S", 
 if ($uninstall.ExitCode -ne 0) { throw "The uninstaller exited with code $($uninstall.ExitCode)." }
 if (Test-Path $uninstallKey) { throw "Windows still lists $name as installed." }
 if (Test-Path $exe) { throw "The uninstaller left $exe." }
+if (Test-Path (Join-Path $dir "THIRD-PARTY-NOTICES.txt")) { throw "The uninstaller left THIRD-PARTY-NOTICES.txt." }
 if ($null -ne (Get-ItemProperty $runKey).$name) { throw "The uninstaller left the Start with Windows entry." }
 
 Write-Host "Installed $name $($config.version) to $dir, started it, and uninstalled it cleanly."
