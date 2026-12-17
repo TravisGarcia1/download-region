@@ -611,8 +611,16 @@ main {
     @apply text-slow;
   }
 
-  & a {
+  & a:not(.btn-primary, .btn-quiet) {
     @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+  }
+
+  & .get {
+    @apply mt-8 flex flex-wrap gap-3;
+
+    & a {
+      @apply max-sm:w-full max-sm:whitespace-normal;
+    }
   }
 
   & code {

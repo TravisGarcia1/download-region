@@ -34,6 +34,7 @@ describe("search and agent metadata", () => {
     const canonical = [
       "index.html",
       "slow-steam-downloads/index.html",
+      "app/index.html",
       "privacy/index.html",
       "terms/index.html",
     ].map((file) => /<link rel="canonical" href="([^"]+)"/.exec(read(file))?.[1]);
