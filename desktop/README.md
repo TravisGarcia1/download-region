@@ -11,19 +11,19 @@ window, and `download-region.exe` is a command-line test tool built on the same 
 - Checks a few minutes after it starts, then every 12 hours by default (6 hours, daily or only
   when asked are the other choices). A scheduled check waits 15 minutes while Steam downloads, a
   game runs, or Steam's log cannot be read.
-- When another region is clearly faster, the setting "When another region is clearly faster"
+- When a region tests at least 25% faster, the setting "When a region tests at least 25% faster"
   decides what happens:
-  - Switch while Steam is closed, otherwise ask me (the default): while Steam is closed it
-    switches silently. While Steam is open it shows a notification once and offers "Restart Steam
-    on <region>" in its window. "Not now" stops the reminders for that region for a day, and the
-    switch then happens the next time Steam is closed, if the reading is under 12 hours old.
-  - Wait until Steam is closed, then switch quietly: no notification, no prompt. The switch
-    happens the next time Steam is closed, under the same 12-hour rule.
-  - Only show it here: the window shows the faster region and a switch button, and nothing changes
-    on its own.
+  - Switch if Steam is closed, otherwise ask me (the default): while Steam is closed it switches
+    silently. While Steam is open it shows a notification once and offers "Switch to <region>" in
+    its window, which restarts Steam. "Not now" stops the reminders for that region for a day, and
+    the switch then happens the next time Steam is closed, if the reading is under 12 hours old.
+  - Switch the next time Steam is closed: no notification, no prompt. The switch happens the next
+    time Steam is closed, under the same 12-hour rule.
+  - Show it here, but don't switch: the window shows the faster region and a switch button, and
+    nothing changes on its own.
 - It never restarts Steam without a click, and never during a game.
-- After its first change, the window shows the region Steam used before and a button that puts it
-  back (or lets Steam choose again, when Steam had picked the region itself).
+- After its first change, the window shows the region Steam used before and a button that restores
+  it (or lets Steam pick again, when Steam had picked the region itself).
 - Every setting stays adjustable in the window: the schedule, what to do when a region is faster,
   the heavier test, starting with Windows and automatic updates.
 - It remembers its settings and the last check in `%LOCALAPPDATA%\com.downloadregion.app` (inside
@@ -83,7 +83,7 @@ How it changes the setting:
 ## Limits
 
 - Far regions are only pinged in a normal run. Their download speed is not measured.
-- A test while Steam is downloading measures spare capacity, not each region's full speed.
+- A test while Steam is downloading may read lower than each region's full speed.
 - Steam spreads one download over many servers at once. The test measures the servers Steam tries
   first for each region, not Steam's exact mix.
 - Back-to-back runs on one line differ by up to about 25%, which is why a switch needs a 25% gain.
@@ -101,7 +101,7 @@ the Desktop workflow run). They are unsigned, so Windows may warn before running
 download-region status          Steam's region setting, what Steam is doing, speeds it logged
 download-region test [--heavy]  Measure the closest regions and the one Steam uses now
 download-region set <cell>      Switch region; asks before restarting Steam
-download-region restore         Put back the region you had before the first switch
+download-region restore         Restore the region you had before the first switch
 download-region regions         List regions and their cell numbers
 ```
 

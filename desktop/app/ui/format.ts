@@ -12,17 +12,17 @@ export function ping(row: Row): string {
 export function steamStatus(view: View): string {
   switch (view.steam) {
     case "missing":
-      return "Install Steam, or start it once so Windows records where it is.";
+      return "Install Steam, or open it once so Download Region can find it.";
     case "closed":
-      return "Steam is closed. A new region takes effect when it starts.";
+      return "Steam is closed. A region change applies when it next starts.";
     case "idle":
-      return "Steam is open and not downloading.";
+      return "Steam is open.";
     case "downloading":
       return "Steam is downloading.";
     case "playing":
-      return "A game is running. Download Region waits until it closes.";
+      return "A game is running. Download Region waits until you close it.";
     case "unknown":
-      return "Steam is open. Its log could not be read, so Download Region will not restart it.";
+      return "Steam is open, but its download log can't be read, so Download Region won't restart it.";
   }
 }
 
@@ -50,7 +50,7 @@ export function nextCheck(view: View, now: Date): string {
 export function updateNote(view: View): string {
   const { version, source, available } = view.updates;
   const current = `Version ${version}.`;
-  if (source === "store") return `${current} The Microsoft Store keeps Download Region up to date.`;
+  if (source === "store") return `${current} Updates come from the Microsoft Store.`;
   if (source === "none") return current;
   if (view.activity.kind === "updating" && available !== null) {
     return `Installing version ${available}. Download Region restarts in a moment.`;

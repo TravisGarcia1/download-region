@@ -31,7 +31,7 @@ impl fmt::Display for ConfigError {
         match self {
             Self::Io(e) => write!(f, "could not read or write Steam's config.vdf: {e}"),
             Self::Vdf(e) => e.fmt(f),
-            Self::NotSaved => f.write_str("the new region did not read back from config.vdf"),
+            Self::NotSaved => f.write_str("Steam's settings file didn't keep the new region"),
             Self::NoBackup => f.write_str(
                 "Download Region has not changed Steam's region on this PC, so there is nothing to restore",
             ),

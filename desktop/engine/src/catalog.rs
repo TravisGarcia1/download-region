@@ -37,6 +37,10 @@ pub fn region_name(cell: u32) -> Option<&'static str> {
         .map(|r| r.name.as_str())
 }
 
+pub fn region_label(cell: u32) -> String {
+    region_name(cell).map_or_else(|| format!("Unlisted region {cell}"), str::to_owned)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,5 +61,7 @@ mod tests {
                 .all(|c| c.bytes > 0 && c.path.starts_with("/depot/"))
         );
         assert_eq!(region_name(1), Some("US - Chicago"));
+        assert_eq!(region_label(1), "US - Chicago");
+        assert_eq!(region_label(9999), "Unlisted region 9999");
     }
 }

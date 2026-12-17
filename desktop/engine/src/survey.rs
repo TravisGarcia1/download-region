@@ -3,7 +3,7 @@ use std::time::Duration;
 use reqwest::Client;
 use tokio::task::JoinSet;
 
-use crate::catalog::catalog;
+use crate::catalog::{catalog, region_label};
 use crate::directory;
 use crate::measure::{self, Budget, Speed};
 
@@ -33,7 +33,7 @@ pub async fn survey(
         .map(|r| (r.cell, r.name.clone()))
         .collect();
     if let Some(cell) = current.filter(|c| cells.iter().all(|(known, _)| known != c)) {
-        cells.push((cell, format!("Steam's own pick (cell {cell})")));
+        cells.push((cell, region_label(cell)));
     }
     let mut results = locate(client, cells).await;
     let mut order: Vec<usize> = (0..results.len())

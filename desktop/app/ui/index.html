@@ -26,7 +26,8 @@
           <button id="not-now" type="button" class="button quiet">Not now</button>
         </div>
         <p id="offer-note" class="muted small">
-          Steam closes and reopens, so a download in progress stops while it restarts.
+          Steam restarts to use the new region. A download in progress pauses and picks up again
+          after.
         </p>
       </section>
 
@@ -55,19 +56,20 @@
         </select>
         <p id="data-note" class="muted small"></p>
 
-        <label class="field" for="when-faster">When another region is clearly faster</label>
+        <label class="field" for="when-faster">When a region tests at least 25% faster</label>
         <select id="when-faster" class="select">
-          <option value="switchOrAsk">Switch while Steam is closed, otherwise ask me</option>
-          <option value="switchQuietly">Wait until Steam is closed, then switch quietly</option>
-          <option value="showOnly">Only show it here</option>
+          <option value="switchOrAsk">Switch if Steam is closed, otherwise ask me</option>
+          <option value="switchQuietly">Switch the next time Steam is closed</option>
+          <option value="showOnly">Show it here, but don't switch</option>
         </select>
         <p class="muted small">
-          Download Region never restarts Steam without your click, and never during a game.
+          Download Region restarts Steam only when you click Switch or Restore, and never during a
+          game.
         </p>
 
         <label class="toggle">
           <input id="heavier" type="checkbox" />
-          <span>Heavier test, more exact on fast connections</span>
+          <span>Heavier test, more accurate on fast connections</span>
         </label>
         <label class="toggle">
           <input id="startup" type="checkbox" />

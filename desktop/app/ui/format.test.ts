@@ -81,7 +81,7 @@ describe("updateNote", () => {
 
   it("names the version and who updates it", () => {
     expect(updateNote(view({ updates: { ...direct(null), source: "store" } }))).toBe(
-      "Version 0.1.0. The Microsoft Store keeps Download Region up to date.",
+      "Version 0.1.0. Updates come from the Microsoft Store.",
     );
     expect(updateNote(view({ updates: { ...direct("0.2.0"), source: "none" } }))).toBe(
       "Version 0.1.0.",
