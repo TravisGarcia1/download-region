@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Download Region</title>
+    <link rel="stylesheet" href="./app.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <p class="brand" translate="no">Download Region</p>
+
+      <section aria-labelledby="region">
+        <p id="region-label" class="muted">Steam downloads from</p>
+        <h1 id="region" class="region">Looking for Steam</h1>
+        <p id="steam" class="muted status"></p>
+      </section>
+
+      <section id="offer" class="offer" aria-labelledby="offer-title" hidden>
+        <h2 id="offer-title" class="offer-title"></h2>
+        <p id="offer-detail" class="offer-detail"></p>
+        <div class="actions">
+          <button id="switch" type="button" class="button primary"></button>
+          <button id="not-now" type="button" class="button quiet">Not now</button>
+        </div>
+        <p id="offer-note" class="muted small">
+          Steam closes and reopens, so a download in progress stops while it restarts.
+        </p>
+      </section>
+
+      <section class="results" aria-labelledby="results-title">
+        <h2 id="results-title" class="heading">No check yet</h2>
+        <div id="progress" class="track" role="progressbar" aria-label="Check progress">
+          <div id="bar" class="bar"></div>
+        </div>
+        <p id="results-note" class="muted small note"></p>
+        <ol id="board" class="board"></ol>
+        <div class="actions">
+          <button id="check" type="button" class="button primary">Check now</button>
+          <p id="next" class="muted small"></p>
+        </div>
+        <p id="notice" class="notice" role="status"></p>
+      </section>
+
+      <section class="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title" class="heading">Settings</h2>
+        <label class="field" for="schedule">Check automatically</label>
+        <select id="schedule" class="select">
+          <option value="every6Hours">Every 6 hours</option>
+          <option value="every12Hours">Every 12 hours</option>
+          <option value="daily">Once a day</option>
+          <option value="manual">Only when I click Check now</option>
+        </select>
+        <p class="muted small">
+          Each check downloads up to 200 MB. Checks wait while Steam downloads or a game runs.
+        </p>
+        <label class="toggle">
+          <input id="startup" type="checkbox" />
+          <span>Start with Windows</span>
+        </label>
+      </section>
+    </main>
+  </body>
+</html>

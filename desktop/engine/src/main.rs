@@ -136,7 +136,7 @@ async fn test(heavy: bool) -> Fallible {
         catalog().regions.len()
     );
     let client = http_client()?;
-    let results = survey(&client, current, budget, SPEED_TESTS, |r| {
+    let results = survey(&client, current, budget, SPEED_TESTS, |r, _, _| {
         println!("  {:<28} {}", r.name, describe(r.speed));
     })
     .await;
@@ -229,7 +229,7 @@ fn switch(change: Change, done: &str) -> Fallible {
         SteamState::Idle | SteamState::Downloading => {}
     }
     print!(
-        "Steam will close and reopen to make the change. A download in progress stops while Steam restarts and Steam normally continues it after. Continue? [y/N] "
+        "Steam will close and reopen to make the change, so a download in progress stops while it restarts. Continue? [y/N] "
     );
     io::stdout().flush()?;
     let mut answer = String::new();

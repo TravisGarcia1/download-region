@@ -5,6 +5,10 @@ on:
     paths:
       - "desktop/**"
       - "shared/**"
+      - "src/tokens.css"
+      - "src/fonts/**"
+      - "package.json"
+      - "package-lock.json"
       - ".gitattributes"
       - ".github/workflows/desktop.yml"
   push:
@@ -12,6 +16,10 @@ on:
     paths:
       - "desktop/**"
       - "shared/**"
+      - "src/tokens.css"
+      - "src/fonts/**"
+      - "package.json"
+      - "package-lock.json"
       - ".gitattributes"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
@@ -40,14 +48,44 @@ jobs:
         with:
           workspaces: desktop
       - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo build --locked --release
+      - run: cargo clippy --locked -p downloadregion-engine --all-targets -- -D warnings
+      - run: cargo test --locked -p downloadregion-engine
+      - run: cargo build --locked --release -p downloadregion-engine
       # A test build for trying the engine on a real Steam install. Not signed, not a release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: download-region-windows
           path: desktop/target/release/download-region.exe
+          retention-days: 14
+          if-no-files-found: error
+
+  app:
+    name: App (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - run: npm run desktop:ui
+        working-directory: .
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop
+      - run: cargo clippy --locked -p downloadregion-app --all-targets -- -D warnings
+      - run: cargo test --locked -p downloadregion-app
+      - run: cargo build --locked --release -p downloadregion-app
+      # A test build of the tray app, unpackaged and unsigned. Not a release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: download-region-app-windows
+          path: desktop/target/release/download-region-app.exe
           retention-days: 14
           if-no-files-found: error
 

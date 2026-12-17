@@ -1,0 +1,9 @@
+[advisories]
+# Triaged 2026-12-17: zbus 5 and its zvariant and zbus_names crates are Linux-only D-Bus
+# dependencies of the Tauri notification and single-instance plugins. The app ships for Windows
+# only, where they are never compiled. Remove these once the plugins move off zbus 5.
+#
+# Triaged 2026-12-17: chrono (RUSTSEC-2026-0543, unmaintained) is an optional dependency of
+# serde_with that no feature turns on. It sits in Cargo.lock but is never compiled
+# (`cargo tree -i chrono --target all` prints nothing).
+ignore = ["RUSTSEC-2026-0370", "RUSTSEC-2026-0371", "RUSTSEC-2026-0372", "RUSTSEC-2026-0543"]

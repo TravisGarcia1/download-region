@@ -1,0 +1,158 @@
+@import "tailwindcss" source(".");
+@import "../../../src/tokens.css";
+
+:root {
+  color-scheme: light dark;
+  accent-color: var(--color-accent);
+}
+
+body {
+  @apply bg-bg font-sans text-ink antialiased;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.shell {
+  @apply mx-auto flex max-w-[34rem] flex-col gap-9 px-6 pt-5 pb-10;
+}
+
+.brand {
+  @apply text-sm font-extrabold;
+  font-stretch: 112%;
+}
+
+.muted {
+  @apply text-muted;
+}
+
+.small {
+  @apply text-[0.8125rem] leading-snug;
+}
+
+.region {
+  @apply mt-1 text-[2.625rem] leading-[1.02] font-extrabold text-answer;
+  font-stretch: 120%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.status {
+  @apply mt-3 min-h-[3em];
+}
+
+.heading {
+  @apply text-base font-bold;
+  font-stretch: 108%;
+}
+
+.offer {
+  @apply flex flex-col gap-3 border-t border-line pt-5;
+}
+
+.offer-title {
+  @apply text-xl leading-tight font-extrabold;
+  font-stretch: 112%;
+  text-wrap: balance;
+}
+
+.actions {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+}
+
+.button {
+  @apply inline-flex min-h-11 items-center rounded-md px-5 font-semibold transition-colors duration-150 disabled:cursor-default;
+}
+
+.primary {
+  @apply bg-accent text-on-accent hover:bg-accent-strong disabled:bg-track disabled:text-muted;
+}
+
+.secondary {
+  @apply border border-rule text-ink hover:bg-track disabled:text-muted;
+}
+
+.quiet {
+  @apply px-2 text-muted hover:text-ink;
+}
+
+.results {
+  @apply flex flex-col gap-3;
+}
+
+.track {
+  @apply h-1.5 overflow-hidden rounded-full bg-track;
+}
+
+.track[data-idle] {
+  visibility: hidden;
+}
+
+.bar {
+  @apply h-full w-0 bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none;
+}
+
+.note {
+  @apply min-h-[2.5em];
+}
+
+.board {
+  @apply min-h-[11rem] border-t border-line;
+}
+
+.empty {
+  @apply max-w-[30rem] pt-3 text-muted;
+}
+
+.row {
+  @apply grid grid-cols-[1fr_auto_4rem] items-baseline gap-3 border-b border-line py-2.5;
+}
+
+.row .name {
+  @apply truncate;
+}
+
+.row .here {
+  @apply ml-2 text-[0.8125rem] text-muted;
+}
+
+.row .speed {
+  @apply text-right font-semibold;
+}
+
+.row .ping {
+  @apply text-right text-[0.8125rem] text-muted;
+}
+
+.board[data-ranked] .row:first-child .speed {
+  @apply text-accent;
+}
+
+.notice {
+  @apply min-h-[2.6em] text-[0.875rem] leading-snug;
+}
+
+.settings {
+  @apply flex flex-col gap-2 border-t border-line pt-5;
+}
+
+.field {
+  @apply mt-1 font-semibold;
+}
+
+.select {
+  @apply min-h-11 w-full rounded-md border border-rule bg-bg px-3 text-ink;
+}
+
+.toggle {
+  @apply mt-2 flex min-h-11 cursor-pointer items-center gap-3;
+}
+
+.toggle input {
+  @apply size-5;
+}

@@ -5,3 +5,5 @@ playwright-report
 test-results
 .claude/skills
 desktop/target
+desktop/app/dist
+desktop/app/gen

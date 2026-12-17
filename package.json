@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "desktop:ui": "vite build --config desktop/app/vite.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

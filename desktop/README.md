@@ -1,8 +1,22 @@
-# Download Region for Windows: engine
+# Download Region for Windows
 
-The engine behind the Download Region desktop app. It measures real download speed from Steam's
-regions on your own connection and sets Steam's Download Region. For now it ships as a
-command-line test tool, `download-region.exe`. The tray app that runs it automatically comes next.
+A tray app that keeps Steam's Download Region on the region that measures fastest from your own
+connection. `engine/` measures and changes the setting, `app/` is the tray app (Tauri 2) and its
+window, and `download-region.exe` is a command-line test tool built on the same engine.
+
+## What the tray app does
+
+- Starts with Windows (a setting) and sits in the tray. Closing the window keeps it running;
+  Quit in the tray menu stops it.
+- Checks a few minutes after it starts, then every 12 hours by default (6 hours, daily or only
+  when asked are the other choices). A scheduled check waits 15 minutes while Steam downloads, a
+  game runs, or Steam's log cannot be read.
+- When another region is clearly faster and Steam is closed, it switches silently. When Steam is
+  open, it shows a notification once and offers "Restart Steam on <region>" in its window. "Not
+  now" stops the reminders for that region for a day, and the switch then happens the next time
+  Steam is closed, if the reading is under 12 hours old.
+- It remembers its settings and the last check in `%LOCALAPPDATA%\com.downloadregion.app`. Nothing is
+  sent anywhere except the requests to Steam's own servers that a check makes.
 
 ## What Steam does with the region
 
@@ -61,9 +75,10 @@ How it changes the setting:
 
 ## Try it
 
-Every pull request that touches `desktop/` builds `download-region.exe` on GitHub Actions (the
-`download-region-windows` artifact on the Desktop workflow run). It is unsigned, so Windows may
-warn before running it.
+Every pull request that touches `desktop/` builds both programs on GitHub Actions: the
+`download-region-windows` artifact holds the test tool and `download-region-app-windows` holds
+the tray app (on the Desktop workflow run). They are unsigned and unpackaged, so Windows may warn
+before running them. The tray app needs WebView2, which Windows 10 and 11 include.
 
 ```text
 download-region status          Steam's region setting, what Steam is doing, speeds it logged
@@ -75,14 +90,20 @@ download-region regions         List regions and their cell numbers
 
 ## Develop
 
-Needs Rust; `rust-toolchain.toml` pins the version.
+Needs Rust (`rust-toolchain.toml` pins the version) and the repo's Node setup for the window.
 
 ```sh
+npm ci
+npm run desktop:ui        # builds the window into desktop/app/dist, which the app embeds
 cd desktop
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
+cargo run -p downloadregion-app
 ```
+
+Every build, debug or release, embeds `dist`, so run `npm run desktop:ui` again after changing the
+window. Debug builds never register themselves to start with Windows.
 
 Tests never touch a real Steam folder or Steam's servers. They read the fixtures in
 `engine/tests/fixtures`. The region and chunk lists come from `shared/steam.json`, which the

@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "netlify", "tests", "*.ts"]
+  "include": ["src", "netlify", "tests", "*.ts", "desktop/app/ui", "desktop/app/*.ts"]
 }

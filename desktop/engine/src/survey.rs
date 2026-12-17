@@ -25,7 +25,7 @@ pub async fn survey(
     current: Option<u32>,
     budget: Budget,
     speed_tests: usize,
-    mut on_speed: impl FnMut(&RegionResult),
+    mut on_speed: impl FnMut(&RegionResult, usize, usize),
 ) -> Vec<RegionResult> {
     let mut cells: Vec<(u32, String)> = catalog()
         .regions
@@ -48,10 +48,11 @@ pub async fn survey(
     {
         order.insert(0, i);
     }
-    for i in order {
+    let total = order.len();
+    for (done, i) in order.into_iter().enumerate() {
         let result = &mut results[i];
         result.speed = measure::speed(client, &result.hosts, budget).await;
-        on_speed(result);
+        on_speed(result, done + 1, total);
     }
     results
 }

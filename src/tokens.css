@@ -1,0 +1,28 @@
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url("./fonts/archivo.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-bg: light-dark(#f7f6f6, #120d0c);
+  --color-ink: light-dark(#1a0f0c, #f3eeec);
+  --color-muted: light-dark(#5c4b47, #a89d99);
+  --color-line: light-dark(#e2dcda, #2a2120);
+  --color-rule: light-dark(#1a0f0c, #4a3d3a);
+  --color-track: light-dark(#ece6e4, #221a18);
+  --color-land: light-dark(#e6dfdd, #221a18);
+  --color-quick: light-dark(#1a0f0c, #f3eeec);
+  --color-mid: light-dark(#7a6b67, #9a8d89);
+  --color-slow: light-dark(#b9aeab, #5a4c49);
+  --color-answer: light-dark(#c8361a, #f3eeec);
+  --color-accent: light-dark(#c8361a, #ff5a36);
+  --color-accent-strong: light-dark(#a82c14, #ff7a5c);
+  --color-on-accent: light-dark(#ffffff, #160806);
+  --color-focus: light-dark(#c8361a, #ff5a36);
+}

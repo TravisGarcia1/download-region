@@ -2,12 +2,15 @@ use std::fmt;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use crate::vdf::{self, VdfError};
 
 const CHOSEN_KEY: &str = "CellIDServerOverride";
 const STEAM_PICK_KEY: &str = "CurrentCellID";
 const BACKUP_EXTENSION: &str = "vdf.downloadregion-backup";
+
+static WRITING: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct RegionSetting {
@@ -80,7 +83,10 @@ pub fn check(path: &Path, change: Change) -> Result<(), ConfigError> {
 
 // Steam rewrites config.vdf from memory many times a minute while it runs, so callers must
 // only apply a change while Steam is closed. The first change keeps a copy of the original.
+// Changes from this process go one at a time, so two can never share a temp file or read a
+// half-written config.vdf.
 pub fn apply(path: &Path, change: Change) -> Result<(), ConfigError> {
+    let _writing = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let text = fs::read_to_string(path)?;
     let (updated, expected) = updated(path, &text, change)?;
     if parse(&updated)?.chosen != expected {
@@ -166,6 +172,23 @@ mod tests {
                 steam_pick: Some(2)
             }
         );
+    }
+
+    #[test]
+    fn changes_from_two_threads_never_collide() {
+        let path = scratch("together");
+        std::thread::scope(|threads| {
+            for cell in [5, 6] {
+                let path: &Path = &path;
+                threads.spawn(move || {
+                    for _ in 0..200 {
+                        apply(path, Change::Region(cell)).unwrap();
+                    }
+                });
+            }
+        });
+        assert!(matches!(read(&path).unwrap().chosen, Some(5 | 6)));
+        assert_eq!(leftovers(&path), Vec::<String>::new());
     }
 
     fn leftovers(path: &Path) -> Vec<String> {

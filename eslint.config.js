@@ -3,7 +3,17 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["dist", ".netlify", "playwright-report", "test-results", "desktop/target"] },
+  {
+    ignores: [
+      "dist",
+      ".netlify",
+      "playwright-report",
+      "test-results",
+      "desktop/target",
+      "desktop/app/dist",
+      "desktop/app/gen",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
