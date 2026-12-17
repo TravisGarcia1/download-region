@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     # Hijacked releases are usually pulled within days; security updates skip this wait.
     cooldown:
       default-days: 7
@@ -23,12 +26,18 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     cooldown:
       default-days: 7
   - package-ecosystem: cargo
     directory: /desktop
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     cooldown:
       default-days: 7
     groups:

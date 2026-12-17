@@ -136,8 +136,8 @@ that answer faster, more accurate or easier to act on, or it does not ship.
 
 - `main` is always deployable. Work on short branches and merge through PRs;
   CI (lint, typecheck, tests, build) must pass first.
-- Small focused commits with Conventional Commit subjects:
-  `feat(test): ...`, `fix(results): ...`, `docs: ...`.
+- Small focused commits and PRs, written as in "Commits and pull requests"
+  below.
 - Commit by pathspec (`git commit -m "..." -- path/a path/b`). Never
   `reset --hard`, `clean -f`, `checkout .`, `stash`, `add -A`, `commit -a` or
   force-push on a shared branch.
@@ -150,12 +150,64 @@ that answer faster, more accurate or easier to act on, or it does not ship.
   doing work that doesn't depend on the answer. Silence is not approval.
 - Production deploys, paid services and anything public need Travis's go.
 
+### Commits and pull requests
+
+The repo is public: every commit, branch, PR and review comment is read by
+strangers. Write for someone who knows the code but none of our chats.
+
+- **The PR title becomes the commit on `main`.** We squash-merge only, so
+  `main` gets one commit per PR, `<PR title> (#N)`. Titles follow
+  [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/),
+  `type(scope): summary`, and CI checks the format. Types: `feat`, `fix`,
+  `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `revert`. A
+  change that breaks saved settings, an API or the update path gets `!`
+  (`feat(desktop)!: ...`) and a `BREAKING CHANGE:` line in the body. Rename
+  a revert PR from GitHub's `Revert "..."` to `revert: <subject>`.
+- **The summary is imperative, lowercase, no full stop, and the whole title
+  stays under 72 characters.** It finishes the sentence "If merged, this
+  will...": `fix(results): keep the ranking stable while a test runs`, not
+  "Fixed", "Updates" or a list of nouns.
+- **Commit bodies say why.** Wrap at 72. The diff shows what changed; the body
+  gives the problem, why this approach, and what the code can't say. This is
+  where history goes instead of comments. One logical change per commit.
+  Trailers go last, one per line (`Co-Authored-By: ...`).
+- **Push only after** format, lint, typecheck and the affected tests pass
+  locally. Rewrite your own branch only before review starts; after that,
+  add commits so the reviewer sees exactly what changed. Never force-push
+  `main`.
+- **One purpose per PR.** Aim for under about 400 changed lines, not counting
+  lockfiles and generated files; split anything bigger into PRs that each
+  merge on their own. Open it as a draft until checks pass and you have read
+  your own diff.
+- **The body follows `.github/pull_request_template.md`**: why, what changes,
+  where to start reviewing and what feedback you want, how it was checked,
+  what wasn't. Link issues with `Closes #N`. For a visible change, say what to
+  look at on the deploy preview.
+- **Say how AI was used.** A PR written with an AI agent says so in its body,
+  and the agent's commits carry a `Co-Authored-By:` trailer naming it. A
+  person stays accountable: every PR gets an independent review, and Travis
+  owns what merges.
+- **Nothing private in public text.** No secrets, personal email addresses,
+  real IP addresses, home folder paths (`C:\Users\<name>`), speed results
+  that show where someone lives, or screenshots of an account. Commits use a
+  GitHub `noreply` address. Link an issue or quote a dated owner decision
+  instead of "as discussed".
+- **Merge** by squash once the review approves and CI is green; design
+  changes also wait for Travis's OK. Merging through the API, pass
+  `commit_title` as `<PR title> (#N)` and a `commit_message` with the PR's
+  why in a few lines plus the trailers, not the branch's commit list, so the
+  rule holds whatever the repo's squash default is. Delete the branch
+  afterwards.
+- **Answer every review comment** with the commit that addresses it or the
+  reason it won't change.
+
 ### Worktrees and isolation
 
 - **One task, one worktree, one branch, one PR.** Never edit in a checkout
   another task is using:
   `git fetch origin && git worktree add ../ssf-<topic> -b <type>/<topic> origin/main`.
-  Remove it after merge: `git worktree remove ../ssf-<topic>`.
+  Remove it after merge: `git worktree remove ../ssf-<topic>`. Claude
+  sessions use the `claude/` branch they are given.
 - Each worktree runs its own `npm ci`; nothing is shared but the git store.
 - Run two dev servers side by side with different ports (`npm run dev -- --port 5174`).
 - **Tests never touch the real Steam network.** Unit tests stub `fetch`; Playwright
