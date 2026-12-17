@@ -829,7 +829,7 @@ dependencies = [
 
 [[package]]
 name = "downloadregion-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "downloadregion-engine",
  "serde",
@@ -846,7 +846,7 @@ dependencies = [
 
 [[package]]
 name = "downloadregion-engine"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "reqwest",
  "serde",

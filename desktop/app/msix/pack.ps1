@@ -7,8 +7,10 @@ $PSNativeCommandUseErrorActionPreference = $true
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
   Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
   Select-Object -First 1 -ExpandProperty DirectoryName
-# The Store keeps the fourth part of a package version for itself, so it is always 0.
+# The Store keeps the fourth part of a package version for itself, so it is always 0, and it
+# rejects a package whose first part is 0.
 $version = (Get-Content desktop/app/tauri.conf.json -Raw | ConvertFrom-Json).version + ".0"
+if ($version.StartsWith("0.")) { throw "The Store rejects package version $version. Its first part must be 1 or more." }
 $out = "desktop/target/msix"
 $layout = "$out/layout"
 
