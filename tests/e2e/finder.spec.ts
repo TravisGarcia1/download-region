@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pageHeaders } from "../../headers";
 
 const regions = [
   { cell: 1, name: "US - Chicago", load: 60, hosts: ["cache1-ord1.steamcontent.com"] },
@@ -148,9 +149,10 @@ test("runs a whole test under the site's real security headers", async ({ page }
   page.on("pageerror", (error) => errors.push(error.message));
   await mockSteam(page);
   const response = await page.goto("/");
-  expect(response?.headers()["content-security-policy"]).toContain(
-    "require-trusted-types-for 'script'",
-  );
+  const served = response?.headers() ?? {};
+  for (const [name, value] of Object.entries(pageHeaders())) {
+    expect(served[name.toLowerCase()], name).toBe(value);
+  }
   await page.getByRole("button", { name: "Dark theme" }).click();
   await page.getByRole("button", { name: "Find my fastest server" }).click();
   await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
