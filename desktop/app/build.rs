@@ -4,8 +4,9 @@ const COMMANDS: &[&str] = &[
     "check_now",
     "switch_now",
     "not_now",
-    "set_schedule",
-    "set_start_with_windows",
+    "restore_original",
+    "set_settings",
+    "install_update",
 ];
 
 fn main() {

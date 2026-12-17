@@ -53,13 +53,41 @@
           <option value="daily">Once a day</option>
           <option value="manual">Only when I click Check now</option>
         </select>
+        <p id="data-note" class="muted small"></p>
+
+        <label class="field" for="when-faster">When another region is clearly faster</label>
+        <select id="when-faster" class="select">
+          <option value="switchOrAsk">Switch while Steam is closed, otherwise ask me</option>
+          <option value="switchQuietly">Wait until Steam is closed, then switch quietly</option>
+          <option value="showOnly">Only show it here</option>
+        </select>
         <p class="muted small">
-          Each check downloads up to 200 MB. Checks wait while Steam downloads or a game runs.
+          Download Region never restarts Steam without your click, and never during a game.
         </p>
+
+        <label class="toggle">
+          <input id="heavier" type="checkbox" />
+          <span>Heavier test, more exact on fast connections</span>
+        </label>
         <label class="toggle">
           <input id="startup" type="checkbox" />
           <span>Start with Windows</span>
         </label>
+        <label id="auto-update-row" class="toggle">
+          <input id="auto-update" type="checkbox" />
+          <span>Install updates automatically</span>
+        </label>
+        <p id="update-note" class="muted small"></p>
+        <div id="update-actions" class="actions" hidden>
+          <button id="install-update" type="button" class="button secondary"></button>
+        </div>
+
+        <div id="original" class="original" hidden>
+          <p id="original-note" class="muted small"></p>
+          <div class="actions">
+            <button id="restore" type="button" class="button secondary"></button>
+          </div>
+        </div>
       </section>
     </main>
   </body>

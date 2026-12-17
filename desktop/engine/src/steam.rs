@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread::sleep;
@@ -11,7 +12,10 @@ use crate::policy::{self, SteamState};
 const DEFAULT_ROOT: &str = r"C:\Program Files (x86)\Steam";
 const SLOW_CLOSE: Duration = Duration::from_secs(30);
 const POLL_EVERY: Duration = Duration::from_millis(500);
+const OPEN_GRACE: Duration = Duration::from_secs(20);
 const HIGH_INTEGRITY: u32 = 12288;
+const EXIT_STEAM: &str = "steam://exit";
+const OPEN_STEAM: &str = "steam://open/main";
 
 #[derive(Debug)]
 pub enum SteamError {
@@ -87,10 +91,6 @@ impl Install {
         let log = content_log::read(&self.content_log()).ok();
         Ok(policy::steam_state(is_running()?, log.as_ref()))
     }
-
-    fn exe(&self) -> PathBuf {
-        self.root.join("steam.exe")
-    }
 }
 
 pub fn is_running() -> io::Result<bool> {
@@ -145,13 +145,27 @@ pub fn restart_with(
         SteamState::Idle | SteamState::Downloading => {}
     }
     config::check(&install.config(), change)?;
-    detached(install).arg("-shutdown").spawn()?;
+    hand_to_explorer(EXIT_STEAM)?;
     let applied = match wait_until_closed(still_closing) {
         Ok(()) => config::apply(&install.config(), change).map_err(SteamError::from),
         Err(e) => Err(e.into()),
     };
-    detached(install).spawn()?;
+    reopen(install)?;
     applied
+}
+
+// The steam:// link needs Steam's URL handler. If that registration is missing, Steam never
+// starts from the link, so after a grace period Explorer opens the install's steam.exe instead.
+fn reopen(install: &Install) -> io::Result<()> {
+    hand_to_explorer(OPEN_STEAM)?;
+    let started = Instant::now();
+    while started.elapsed() < OPEN_GRACE {
+        sleep(POLL_EVERY);
+        if is_running().unwrap_or(true) {
+            return Ok(());
+        }
+    }
+    hand_to_explorer(install.root().join("steam.exe"))
 }
 
 // Steam can wait on a question of its own (a cloud sync, a game to close) for as long as the user
@@ -170,13 +184,22 @@ fn wait_until_closed(still_closing: impl FnOnce()) -> io::Result<()> {
     Ok(())
 }
 
-fn detached(install: &Install) -> Command {
-    let mut command = Command::new(install.exe());
-    command
+// Steam opens and closes through its own steam:// links, which Explorer passes on, so Steam never
+// runs as a child of this app. Inside the Store package a child would share the app's container:
+// its registry writes would land in the app's private copy, and a Store update of this app would
+// end Steam along with every game it started.
+fn hand_to_explorer(target: impl AsRef<OsStr>) -> io::Result<()> {
+    Command::new(windows_dir().join("explorer.exe"))
+        .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    command
+        .stderr(Stdio::null())
+        .spawn()
+        .map(drop)
+}
+
+fn windows_dir() -> PathBuf {
+    std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from)
 }
 
 #[cfg(windows)]
@@ -189,7 +212,7 @@ fn registry_root() -> Option<PathBuf> {
     steam
         .get_value::<String, _>("SteamPath")
         .ok()
-        .map(PathBuf::from)
+        .map(|raw| windows_path(&raw))
 }
 
 #[cfg(not(windows))]
@@ -197,13 +220,22 @@ fn registry_root() -> Option<PathBuf> {
     None
 }
 
+// Steam stores SteamPath with forward slashes. Explorer reads a / in its argument as the start of
+// an option, so it would open a folder window instead of steam.exe.
+#[cfg(any(windows, test))]
+fn windows_path(raw: &str) -> PathBuf {
+    PathBuf::from(raw.replace('/', "\\"))
+}
+
 // A full System32 path, because Windows looks for a bare program name in the app's own folder
 // first, where a planted tasklist.exe could stand in for the real one.
 fn hidden(program: &str) -> Command {
-    let windows =
-        std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
     #[allow(unused_mut)]
-    let mut command = Command::new(windows.join("System32").join(format!("{program}.exe")));
+    let mut command = Command::new(
+        windows_dir()
+            .join("System32")
+            .join(format!("{program}.exe")),
+    );
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -232,6 +264,18 @@ fn lists_steam(tasklist_csv: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writes_steam_paths_with_backslashes() {
+        assert_eq!(
+            windows_path("c:/program files (x86)/steam"),
+            PathBuf::from(r"c:\program files (x86)\steam")
+        );
+        assert_eq!(
+            windows_path(r"D:\Games\Steam"),
+            PathBuf::from(r"D:\Games\Steam")
+        );
+    }
 
     #[test]
     fn reads_the_integrity_level_in_any_language() {

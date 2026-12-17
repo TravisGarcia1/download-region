@@ -9,6 +9,7 @@ use tokio::sync::Notify;
 
 use crate::memory::{Check, Memory, Offer, Row};
 use crate::settings::Settings;
+use crate::updates::Updates;
 use crate::{plan, store};
 
 pub struct Core {
@@ -29,7 +30,14 @@ pub struct Inner {
     pub notice: Option<String>,
     pub retry_at: Option<u64>,
     pub quit_when_idle: bool,
+    pub original: Option<Original>,
+    pub updates: Updates,
 }
+
+// The region Steam had before this app's first change, while it differs from Steam's setting
+// now. None inside means Steam had no region chosen and picked one itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Original(pub Option<u32>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -54,6 +62,7 @@ pub enum Activity {
     Switching {
         slow: bool,
     },
+    Updating,
 }
 
 #[derive(Clone, Serialize)]
@@ -67,6 +76,14 @@ pub struct View {
     notice: Option<String>,
     next_check: Option<u64>,
     settings: Settings,
+    original: Option<OriginalView>,
+    updates: Updates,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OriginalView {
+    region: Option<Region>,
 }
 
 #[derive(Clone, Serialize)]
@@ -110,6 +127,8 @@ impl Core {
             notice: None,
             retry_at: None,
             quit_when_idle: false,
+            original: None,
+            updates: Updates::default(),
         };
         let core = Self {
             dir,
@@ -120,6 +139,10 @@ impl Core {
             replan: Notify::new(),
         };
         (core, first_run)
+    }
+
+    pub fn dir(&self) -> &Path {
+        &self.dir
     }
 
     pub fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -183,6 +206,10 @@ impl Core {
             notice: inner.notice.clone(),
             next_check,
             settings: inner.settings.clone(),
+            original: inner.original.map(|Original(cell)| OriginalView {
+                region: cell.map(region),
+            }),
+            updates: inner.updates.clone(),
         }
     }
 

@@ -116,7 +116,7 @@ fn updated(path: &Path, text: &str, change: Change) -> Result<(String, Option<u3
 
 // Only the region comes back from the backup. Restoring the whole file would also roll back
 // every other setting Steam has saved since.
-fn original(path: &Path) -> Result<Option<u32>, ConfigError> {
+pub fn original(path: &Path) -> Result<Option<u32>, ConfigError> {
     match fs::read_to_string(path.with_extension(BACKUP_EXTENSION)) {
         Ok(backup) => Ok(parse(&backup)?.chosen),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Err(ConfigError::NoBackup),
@@ -153,14 +153,38 @@ mod tests {
 
     const CONFIG: &str = include_str!("../tests/fixtures/config.vdf");
 
-    fn scratch(name: &str) -> PathBuf {
+    struct Scratch(PathBuf);
+
+    impl std::ops::Deref for Scratch {
+        type Target = Path;
+
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl AsRef<Path> for Scratch {
+        fn as_ref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            if let Some(dir) = self.0.parent() {
+                let _ = fs::remove_dir_all(dir);
+            }
+        }
+    }
+
+    fn scratch(name: &str) -> Scratch {
         let dir =
             std::env::temp_dir().join(format!("downloadregion-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.vdf");
         fs::write(&path, CONFIG).unwrap();
-        path
+        Scratch(path)
     }
 
     #[test]

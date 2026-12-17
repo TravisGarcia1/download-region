@@ -11,12 +11,29 @@ window, and `download-region.exe` is a command-line test tool built on the same 
 - Checks a few minutes after it starts, then every 12 hours by default (6 hours, daily or only
   when asked are the other choices). A scheduled check waits 15 minutes while Steam downloads, a
   game runs, or Steam's log cannot be read.
-- When another region is clearly faster and Steam is closed, it switches silently. When Steam is
-  open, it shows a notification once and offers "Restart Steam on <region>" in its window. "Not
-  now" stops the reminders for that region for a day, and the switch then happens the next time
-  Steam is closed, if the reading is under 12 hours old.
-- It remembers its settings and the last check in `%LOCALAPPDATA%\com.downloadregion.app`. Nothing is
-  sent anywhere except the requests to Steam's own servers that a check makes.
+- When another region is clearly faster, the setting "When another region is clearly faster"
+  decides what happens:
+  - Switch while Steam is closed, otherwise ask me (the default): while Steam is closed it
+    switches silently. While Steam is open it shows a notification once and offers "Restart Steam
+    on <region>" in its window. "Not now" stops the reminders for that region for a day, and the
+    switch then happens the next time Steam is closed, if the reading is under 12 hours old.
+  - Wait until Steam is closed, then switch quietly: no notification, no prompt. The switch
+    happens the next time Steam is closed, under the same 12-hour rule.
+  - Only show it here: the window shows the faster region and a switch button, and nothing changes
+    on its own.
+- It never restarts Steam without a click, and never during a game.
+- After its first change, the window shows the region Steam used before and a button that puts it
+  back (or lets Steam choose again, when Steam had picked the region itself).
+- Every setting stays adjustable in the window: the schedule, what to do when a region is faster,
+  the heavier test, starting with Windows and automatic updates.
+- It remembers its settings and the last check in `%LOCALAPPDATA%\com.downloadregion.app` (inside
+  the Store package, Windows keeps that folder in the package's own data and removes it on
+  uninstall). It sends nothing about you anywhere. A check talks only to Steam's own servers, and
+  the direct download also asks downloadregion.com once a day whether a new version exists (see
+  Updates).
+- It opens and closes Steam through Steam's own `steam://open/main` and `steam://exit` links,
+  passed to Explorer, so Steam never runs as this app's child. Inside the Store package a child
+  would share the app's container, and a Store update of the app would close Steam with it.
 
 ## What Steam does with the region
 
@@ -70,15 +87,15 @@ How it changes the setting:
 - Steam spreads one download over many servers at once. The test measures the servers Steam tries
   first for each region, not Steam's exact mix.
 - Back-to-back runs on one line differ by up to about 25%, which is why a switch needs a 25% gain.
-- Each run downloads up to about 200 MB (600 MB with `--heavy`).
+- Each run downloads up to about 200 MB (600 MB with `--heavy` or the heavier-test setting).
 - Windows only.
 
 ## Try it
 
 Every pull request that touches `desktop/` builds both programs on GitHub Actions: the
 `download-region-windows` artifact holds the test tool and `download-region-app-windows` holds
-the tray app (on the Desktop workflow run). They are unsigned and unpackaged, so Windows may warn
-before running them. The tray app needs WebView2, which Windows 10 and 11 include.
+the tray app, its installer (`Download Region_<version>_x64-setup.exe`) and the Store package (on
+the Desktop workflow run). They are unsigned, so Windows may warn before running them. The tray app needs WebView2, which Windows 10 and 11 include.
 
 ```text
 download-region status          Steam's region setting, what Steam is doing, speeds it logged
@@ -87,6 +104,60 @@ download-region set <cell>      Switch region; asks before restarting Steam
 download-region restore         Put back the region you had before the first switch
 download-region regions         List regions and their cell numbers
 ```
+
+## Store package
+
+`app/msix/` holds the package manifest, its images and `pack.ps1`, which CI runs on every build to
+make `DownloadRegion.msix` and its unpacked layout. The Store signs MSIX packages for free, so
+nothing here is signed.
+
+Inside the package, starting with Windows uses the manifest's startup task (Windows' own Startup
+apps list, where the user can turn it off), and notifications come from the package. Outside the
+package the app uses the current user's Run key (never the all-users key, even when run as
+administrator) and Tauri's notifications. If someone turns the startup entry off in Task Manager or
+Windows Settings, the app leaves it off and unticks its own setting; ticking it again turns it back
+on. The uninstaller removes the Run key value.
+
+To try the package before the Store: turn on Developer Mode in Windows Settings, unzip the CI
+artifact, and in PowerShell run `Add-AppxPackage -Register .\msix\layout\AppxManifest.xml`.
+`Get-AppxPackage DownloadRegion* | Remove-AppxPackage` removes it.
+
+The manifest's `Identity` and `PublisherDisplayName` are development values. Before the first
+submission they must be replaced with the ones Partner Center shows under Product identity once
+the app name is reserved.
+
+## Updates
+
+- Store builds: the Microsoft Store installs updates, and the window says so.
+- The direct download (the installer): once a day it fetches
+  `https://downloadregion.com/app/latest.json`. The address is fixed, so the request carries
+  nothing about you or your PC beyond what any web request does: your IP address and a user agent
+  naming the updater library. When a newer version is listed, it downloads the installer (also
+  hosted on downloadregion.com) and checks its minisign signature against the public key in
+  `app/tauri.conf.json`, including the version the signature was made for, so an old release
+  cannot be passed off as new.
+- With "Install updates automatically" on (the default), the update installs quietly once the
+  window is closed and no check or Steam restart is running. The installer restarts the app in the
+  background. With it off, the window shows the new version and an install button.
+- Until the release signing key exists, `pubkey` in `tauri.conf.json` is empty and the app never
+  looks for updates.
+- The key protects every installed copy: whoever holds it and can publish to downloadregion.com
+  can ship code to every user, and if it is lost no update reaches them again. So, in this order:
+  1. Decide first whether the repo goes public or moves to GitHub Pro. On a private repo on GitHub
+     Free, repository secrets reach any workflow on any branch, and a build runs third-party code
+     (every crate's build script, every npm build tool). Environments limited to `main` need a
+     public repo or Pro.
+  2. On a trusted PC, run `npx tauri signer generate -w ~/.tauri/downloadregion.key` with a
+     password. Keep the key and password in a password manager and an offline backup, never in
+     Netlify or the repo. Put the public key in `tauri.conf.json`.
+  3. Store the private key and password as `TAURI_SIGNING_PRIVATE_KEY` and
+     `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in a GitHub environment limited to `main`.
+  4. Build in a job with no secrets. Sign the built installer in a separate job that only runs the
+     signer in that environment: `npx tauri signer sign --app-version <version> <installer>`. The
+     app refuses a signature that is not bound to the version `latest.json` announces. Then
+     publish the installer, its `.sig` and `latest.json` to downloadregion.com. The installer URL
+     inside `latest.json` must point at downloadregion.com too: the privacy page promises that
+     updates come from there.
 
 ## Develop
 

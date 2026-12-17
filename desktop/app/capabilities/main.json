@@ -11,7 +11,8 @@
     "allow-check-now",
     "allow-switch-now",
     "allow-not-now",
-    "allow-set-schedule",
-    "allow-set-start-with-windows"
+    "allow-restore-original",
+    "allow-set-settings",
+    "allow-install-update"
   ]
 }

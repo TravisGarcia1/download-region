@@ -80,12 +80,28 @@ jobs:
           workspaces: desktop
       - run: cargo clippy --locked -p downloadregion-app --all-targets -- -D warnings
       - run: cargo test --locked -p downloadregion-app
-      - run: cargo build --locked --release -p downloadregion-app
-      # A test build of the tray app, unpackaged and unsigned. Not a release.
+      # Builds the release exe and the direct-download installer from it.
+      - run: npx tauri build --ci --bundles nsis -- --locked
+        working-directory: desktop/app
+      - run: ./desktop/app/msix/pack.ps1
+        working-directory: .
+      # Before the installer check, which leaves the installed app's settings in AppData: a
+      # packaged app opens AppData files that already exist instead of creating its own.
+      - run: ./desktop/app/msix/check-package.ps1
+        working-directory: .
+        shell: powershell
+      - run: ./desktop/app/check-installer.ps1
+        working-directory: .
+      # Test builds, unsigned: the bare exe, the installer, the Store package and its unpacked
+      # layout. Not a release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: download-region-app-windows
-          path: desktop/target/release/download-region-app.exe
+          path: |
+            desktop/target/release/download-region-app.exe
+            desktop/target/release/bundle/nsis/*-setup.exe
+            desktop/target/msix/DownloadRegion.msix
+            desktop/target/msix/layout
           retention-days: 14
           if-no-files-found: error
 

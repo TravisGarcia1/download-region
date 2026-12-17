@@ -46,3 +46,22 @@ export function nextCheck(view: View, now: Date): string {
   if (view.nextCheck * 1000 <= now.getTime()) return "Next check starts in a moment.";
   return `Next check ${when(view.nextCheck, now)}.`;
 }
+
+export function updateNote(view: View): string {
+  const { version, source, available } = view.updates;
+  const current = `Version ${version}.`;
+  if (source === "store") return `${current} The Microsoft Store keeps Download Region up to date.`;
+  if (source === "none") return current;
+  if (view.activity.kind === "updating" && available !== null) {
+    return `Installing version ${available}. Download Region restarts in a moment.`;
+  }
+  const automatic = view.settings.autoUpdate;
+  if (available !== null) {
+    return automatic
+      ? `${current} Version ${available} installs once this window is closed.`
+      : `${current} Version ${available} is ready to install.`;
+  }
+  return automatic
+    ? `${current} New versions install while this window is closed.`
+    : `${current} Download Region checks once a day and shows new versions here.`;
+}

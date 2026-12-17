@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use downloadregion_engine::config::{self, Change};
-use downloadregion_engine::measure::QUICK;
+use downloadregion_engine::measure::{HEAVY, QUICK};
 use downloadregion_engine::policy::{self, Action, SteamState};
 use downloadregion_engine::steam::{self, Install};
 use downloadregion_engine::survey::{RegionResult, survey};
@@ -11,9 +11,10 @@ use tauri::async_runtime::spawn_blocking;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::TRAY;
-use crate::core::{Activity, Core, Steam, label, now};
+use crate::core::{Activity, Core, Original, Steam, label, now};
 use crate::memory::{self, Check, Row};
 use crate::plan;
+use crate::settings::WhenFaster;
 
 const SPEED_TESTS: usize = 3;
 const REPLAN_EVERY: Duration = Duration::from_mins(10);
@@ -35,6 +36,7 @@ pub struct Look {
     install: Option<Install>,
     state: SteamState,
     current: Option<u32>,
+    original: Option<Original>,
 }
 
 fn look() -> Look {
@@ -43,6 +45,7 @@ fn look() -> Look {
             install: None,
             state: SteamState::Closed,
             current: None,
+            original: None,
         };
     };
     let setting = config::read(&install.config()).unwrap_or_default();
@@ -50,6 +53,10 @@ fn look() -> Look {
     let state = steam::is_running().map_or(SteamState::Unknown, |running| {
         policy::steam_state(running, log.as_ref())
     });
+    let original = config::original(&install.config())
+        .ok()
+        .filter(|&cell| cell != setting.chosen)
+        .map(Original);
     let current = setting
         .chosen
         .or(log.as_ref().and_then(|log| log.cell))
@@ -58,6 +65,7 @@ fn look() -> Look {
         install: Some(install),
         state,
         current,
+        original,
     }
 }
 
@@ -72,6 +80,7 @@ pub async fn refresh(app: &AppHandle) -> Option<Look> {
             Steam::Missing
         };
         inner.current = look.current;
+        inner.original = look.original;
     }
     publish(app);
     Some(look)
@@ -127,7 +136,9 @@ async fn check(app: &AppHandle, manual: bool) {
         rows: Vec::new(),
     };
     if !core.claim(checking) {
-        core.lock().retry_at = Some(now() + plan::BUSY_RETRY);
+        if !manual {
+            core.lock().retry_at = Some(now() + plan::BUSY_RETRY);
+        }
         return;
     }
     if let Some((install, look)) = ready(app, manual).await {
@@ -162,11 +173,16 @@ async fn ready(app: &AppHandle, manual: bool) -> Option<(Install, Look)> {
 
 async fn measure(app: &AppHandle, current: Option<u32>) -> Vec<RegionResult> {
     let core = core_of(app);
-    {
+    let budget = {
         let mut inner = core.lock();
         inner.notice = None;
         inner.retry_at = None;
-    }
+        if inner.settings.heavier_test {
+            HEAVY
+        } else {
+            QUICK
+        }
+    };
     publish(app);
     let Ok(client) = http_client() else {
         return Vec::new();
@@ -174,7 +190,7 @@ async fn measure(app: &AppHandle, current: Option<u32>) -> Vec<RegionResult> {
     survey(
         &client,
         current,
-        QUICK,
+        budget,
         SPEED_TESTS,
         |result, done, total| {
             if let Activity::Checking {
@@ -206,6 +222,11 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
     let mut apply = None;
     {
         let mut inner = core.lock();
+        let when_faster = inner.settings.when_faster;
+        let action = match (when_faster, action) {
+            (WhenFaster::ShowOnly, Action::Apply(cell)) => Action::Offer(cell),
+            (_, action) => action,
+        };
         inner.memory.last = Some(Check {
             at,
             current: look.current,
@@ -221,8 +242,13 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
         let previous = inner.memory.offer;
         inner.memory.offer = match (action, look.current) {
             (Action::Offer(cell), Some(from)) => {
-                let offer = plan::offer(previous.as_ref(), cell, from, at);
-                if plan::announce(previous.as_ref(), &offer) {
+                let mut offer = plan::offer(previous.as_ref(), cell, from, at);
+                if when_faster == WhenFaster::SwitchQuietly {
+                    offer.deferred_at.get_or_insert(at);
+                }
+                if when_faster == WhenFaster::SwitchOrAsk
+                    && plan::announce(previous.as_ref(), &offer)
+                {
                     announce = Some(offer);
                 }
                 Some(offer)
@@ -255,7 +281,7 @@ async fn switch_if_steam_closed(app: &AppHandle) {
             .offer
             .filter(|offer| plan::still_fresh(offer, now()))
     };
-    if fresh(&core).is_none() {
+    if fresh(&core).is_none() || core.lock().settings.when_faster == WhenFaster::ShowOnly {
         return;
     }
     let closed = spawn_blocking(|| steam::is_running().is_ok_and(|running| !running))
@@ -264,15 +290,23 @@ async fn switch_if_steam_closed(app: &AppHandle) {
     if !closed || !core.claim(Activity::Switching { slow: false }) {
         return;
     }
-    if let (Some(offer), Some(look)) = (fresh(&core), refresh(app).await)
-        && look.state == SteamState::Closed
-        && let Some(install) = look.install
-    {
-        core.lock().memory.offer = None;
-        core.save_memory();
-        if look.current == Some(offer.from) {
-            switch_closed_steam(app, install, offer.cell).await;
+    // Taken out while this runs, so the window never offers a restart of a Steam that is closed.
+    let taken = core.lock().memory.offer.take();
+    let closed_install = refresh(app)
+        .await
+        .filter(|look| look.state == SteamState::Closed)
+        .and_then(|look| Some((look.install?, look.current)));
+    match (
+        taken.filter(|offer| plan::still_fresh(offer, now())),
+        closed_install,
+    ) {
+        (Some(offer), Some((install, current))) => {
+            core.save_memory();
+            if current == Some(offer.from) {
+                switch_closed_steam(app, install, offer.cell).await;
+            }
         }
+        _ => core.lock().memory.offer = taken,
     }
     release(app);
 }
@@ -303,30 +337,86 @@ pub async fn switch_now(app: &AppHandle) {
         release(app);
         return;
     };
+    let name = label(offer.cell);
+    let restarted = restart(app, Change::Region(offer.cell)).await;
+    {
+        let mut inner = core.lock();
+        if restarted.is_ok() {
+            inner.memory.offer = None;
+        }
+        inner.notice = Some(match restarted {
+            Ok(Restart::Reopened) => format!("Steam reopened with {name}."),
+            Ok(Restart::WasClosed) => {
+                format!("Switched Steam to {name}. Steam uses it when it starts.")
+            }
+            Err(message) => message,
+        });
+    }
+    core.save_memory();
+    refresh(app).await;
+    release(app);
+}
+
+pub async fn restore_original(app: &AppHandle) {
+    let core = core_of(app);
+    if !core.claim(Activity::Switching { slow: false }) {
+        return;
+    }
+    let Some(original) = core.lock().original else {
+        release(app);
+        return;
+    };
+    let notice = match (restart(app, Change::Original).await, original) {
+        (Err(message), _) => message,
+        (Ok(Restart::Reopened), Original(Some(cell))) => {
+            format!("Put back {}. Steam reopened with it.", label(cell))
+        }
+        (Ok(Restart::WasClosed), Original(Some(cell))) => {
+            format!("Put back {}. Steam uses it when it starts.", label(cell))
+        }
+        (Ok(Restart::Reopened), Original(None)) => {
+            "Steam chooses the region itself again. Steam reopened.".to_owned()
+        }
+        (Ok(Restart::WasClosed), Original(None)) => {
+            "Steam chooses the region itself again from its next start.".to_owned()
+        }
+    };
+    core.lock().notice = Some(notice);
+    refresh(app).await;
+    release(app);
+}
+
+enum Restart {
+    Reopened,
+    WasClosed,
+}
+
+// Steam reads the region only when it starts, so a change while Steam is open restarts it. The
+// engine refuses during a game and when it cannot tell whether one is running.
+async fn restart(app: &AppHandle, change: Change) -> Result<Restart, String> {
+    let was_closed = core_of(app).lock().steam == Steam::Closed;
     publish(app);
     let handle = app.clone();
-    let switched = spawn_blocking(move || {
+    spawn_blocking(move || {
         let install = Install::locate()
             .ok_or_else(|| "Steam was not found on this PC, so nothing changed.".to_owned())?;
-        steam::restart_with(&install, Change::Region(offer.cell), || {
+        steam::restart_with(&install, change, || {
             core_of(&handle).lock().activity = Activity::Switching { slow: true };
             publish(&handle);
         })
         .map_err(|e| sentence(&e.to_string()))
     })
-    .await;
-    let notice = match switched {
-        Ok(Ok(())) => {
-            core.lock().memory.offer = None;
-            format!("Steam reopened with {}.", label(offer.cell))
+    .await
+    .unwrap_or_else(|_| {
+        Err("Download Region could not change Steam's region. Try again.".to_owned())
+    })
+    .map(|()| {
+        if was_closed {
+            Restart::WasClosed
+        } else {
+            Restart::Reopened
         }
-        Ok(Err(message)) => message,
-        Err(_) => "Download Region could not switch Steam's region. Try again.".to_owned(),
-    };
-    core.lock().notice = Some(notice);
-    core.save_memory();
-    refresh(app).await;
-    release(app);
+    })
 }
 
 // Quitting while Steam is closed for a switch would leave it closed, so Quit waits for the switch
@@ -349,7 +439,7 @@ pub fn quit(app: &AppHandle) {
     }
 }
 
-fn release(app: &AppHandle) {
+pub fn release(app: &AppHandle) {
     let core = core_of(app);
     let quit = {
         let mut inner = core.lock();

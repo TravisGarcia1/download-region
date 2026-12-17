@@ -38,11 +38,13 @@ mod tests {
         let settings = Settings {
             schedule: Schedule::Daily,
             start_with_windows: false,
+            ..Settings::default()
         };
         save(&path, &settings).unwrap();
         assert_eq!(load::<Settings>(&path), settings);
 
         fs::write(&path, "{\"schedule\":\"hourly\"}").unwrap();
         assert_eq!(load::<Settings>(&path), Settings::default());
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

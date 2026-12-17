@@ -4,57 +4,78 @@ mod checker;
 mod commands;
 mod core;
 mod memory;
+mod package;
 mod plan;
 mod settings;
+mod startup;
 mod store;
+mod updates;
 
 use std::sync::Arc;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::checker::core_of;
+use crate::checker::{core_of, publish};
 use crate::core::{Activity, Core, label};
+use crate::updates::{After, Pending, Source, Updates};
 
-const BACKGROUND: &str = "--background";
+pub const BACKGROUND: &str = "--background";
 pub const TRAY: &str = "main";
-const WINDOW: &str = "main";
+pub const WINDOW: &str = "main";
 
 fn main() {
-    let background = std::env::args().any(|arg| arg == BACKGROUND);
+    let background = std::env::args().any(|arg| arg == BACKGROUND) || package::started_at_sign_in();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec![BACKGROUND]),
-        ))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
             commands::refresh,
             commands::check_now,
             commands::switch_now,
             commands::not_now,
-            commands::set_schedule,
-            commands::set_start_with_windows
+            commands::restore_original,
+            commands::set_settings,
+            commands::install_update
         ])
         .setup(move |app| {
-            let (core, first_run) = Core::load(app.path().app_local_data_dir()?);
+            let dir = app.path().app_local_data_dir()?;
+            let after_update = updates::after_update(&dir);
+            let background = after_update.map_or(background, |after| after == After::Background);
+            let (core, first_run) = Core::load(dir);
+            let version = app.package_info().version.to_string();
+            let source = updates::source(app.handle());
+            {
+                let mut inner = core.lock();
+                if first_run {
+                    inner.notice = Some(welcome(source));
+                } else if after_update.is_some() {
+                    inner.notice = Some(format!("Updated to version {version}."));
+                }
+                inner.updates = Updates {
+                    version,
+                    source,
+                    available: None,
+                };
+            }
             let core = Arc::new(core);
             app.manage(Arc::clone(&core));
+            app.manage(Pending::default());
             if first_run {
                 core.save_settings();
             }
-            sync_autostart(app.handle(), core.lock().settings.start_with_windows);
+            tauri::async_runtime::spawn(sync_start_at_sign_in(app.handle().clone(), false));
             build_tray(app)?;
-            if !background {
+            if first_run || !background {
                 show(app.handle());
             }
             tauri::async_runtime::spawn(checker::run(app.handle().clone()));
             tauri::async_runtime::spawn(checker::watch(app.handle().clone()));
+            tauri::async_runtime::spawn(updates::run(app.handle().clone()));
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -69,6 +90,17 @@ fn main() {
                 api.prevent_exit();
             }
         });
+}
+
+// The defaults change Windows settings, so the first window says so where it can be seen without
+// scrolling, next to the settings that undo them.
+fn welcome(source: Source) -> String {
+    let defaults = if source == Source::Direct {
+        "starts with Windows, checks every 12 hours and updates itself"
+    } else {
+        "starts with Windows and checks every 12 hours"
+    };
+    format!("Download Region {defaults}. Change any of this in Settings below.")
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -130,32 +162,47 @@ pub fn request_check(app: &AppHandle) {
     }
 }
 
-// Development builds never register themselves to start with Windows.
-pub fn sync_autostart(app: &AppHandle, wanted: bool) {
-    if cfg!(debug_assertions) {
+// `asked` is true when the person just changed the setting in the window.
+pub async fn sync_start_at_sign_in(app: AppHandle, asked: bool) {
+    let core = core_of(&app);
+    let wanted = core.lock().settings.start_with_windows;
+    let actual = if package::packaged() {
+        tauri::async_runtime::spawn_blocking(move || package::start_at_sign_in(wanted).ok())
+            .await
+            .ok()
+            .flatten()
+    } else if cfg!(debug_assertions) {
+        None
+    } else {
+        Some(startup::sync(wanted, asked))
+    };
+    let Some(actual) = actual.filter(|&actual| actual != wanted) else {
         return;
-    }
-    let autostart = app.autolaunch();
-    match autostart.is_enabled() {
-        Ok(on) if on == wanted => {}
-        _ if wanted => {
-            let _ = autostart.enable();
+    };
+    {
+        let mut inner = core.lock();
+        inner.settings.start_with_windows = actual;
+        if wanted {
+            inner.notice = Some(
+                "Windows has Download Region turned off for startup. Turn it on in Windows Settings, under Apps, then Startup."
+                    .to_owned(),
+            );
         }
-        _ => {
-            let _ = autostart.disable();
-        }
     }
+    core.save_settings();
+    publish(&app);
 }
 
 pub fn notify_offer(app: &AppHandle, to: u32, from: u32) {
-    let _ = app
-        .notification()
-        .builder()
-        .title("A faster Steam download region")
-        .body(format!(
-            "{} measured clearly faster than {}. Open Download Region to switch.",
-            label(to),
-            label(from)
-        ))
-        .show();
+    let title = "A faster Steam download region";
+    let body = format!(
+        "{} measured clearly faster than {}. Open Download Region to switch.",
+        label(to),
+        label(from)
+    );
+    if package::packaged() {
+        let _ = package::notify(title, &body);
+    } else {
+        let _ = app.notification().builder().title(title).body(body).show();
+    }
 }

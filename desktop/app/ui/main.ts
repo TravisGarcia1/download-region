@@ -1,5 +1,12 @@
-import { nextCheck, ping, speed, steamStatus, when } from "./format";
-import { type Row, type Schedule, type View, schedules, viewSchema } from "./view";
+import { nextCheck, ping, speed, steamStatus, updateNote, when } from "./format";
+import {
+  type Row,
+  type Settings,
+  type View,
+  schedules,
+  viewSchema,
+  whenFasterChoices,
+} from "./view";
 
 interface Tauri {
   core: { invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown> };
@@ -39,7 +46,18 @@ const ui = {
   next: element("next", HTMLParagraphElement),
   notice: element("notice", HTMLParagraphElement),
   schedule: element("schedule", HTMLSelectElement),
+  dataNote: element("data-note", HTMLParagraphElement),
+  whenFaster: element("when-faster", HTMLSelectElement),
+  heavier: element("heavier", HTMLInputElement),
   startup: element("startup", HTMLInputElement),
+  autoUpdateRow: element("auto-update-row", HTMLLabelElement),
+  autoUpdate: element("auto-update", HTMLInputElement),
+  updateNote: element("update-note", HTMLParagraphElement),
+  updateActions: element("update-actions", HTMLDivElement),
+  installUpdate: element("install-update", HTMLButtonElement),
+  original: element("original", HTMLDivElement),
+  originalNote: element("original-note", HTMLParagraphElement),
+  restore: element("restore", HTMLButtonElement),
 };
 
 const tauri = window.__TAURI__;
@@ -71,8 +89,37 @@ function render(view: View, now: Date): void {
   renderOffer(view, now);
   renderResults(view, now);
   ui.notice.textContent = view.notice ?? "";
-  ui.schedule.value = view.settings.schedule;
-  ui.startup.checked = view.settings.startWithWindows;
+  renderSettings(view);
+  renderUpdates(view);
+}
+
+function renderUpdates(view: View): void {
+  const { source, available } = view.updates;
+  ui.autoUpdateRow.hidden = source !== "direct";
+  ui.autoUpdate.checked = view.settings.autoUpdate;
+  ui.updateNote.textContent = updateNote(view);
+  ui.updateActions.hidden = source !== "direct" || available === null;
+  ui.installUpdate.textContent = available === null ? "" : `Install version ${available} now`;
+  ui.installUpdate.disabled = view.activity.kind !== "idle";
+}
+
+function renderSettings(view: View): void {
+  const settings = view.settings;
+  ui.schedule.value = settings.schedule;
+  ui.whenFaster.value = settings.whenFaster;
+  ui.heavier.checked = settings.heavierTest;
+  ui.startup.checked = settings.startWithWindows;
+  const megabytes = settings.heavierTest ? "600" : "200";
+  ui.dataNote.textContent = `Each check downloads up to ${megabytes}\u00a0MB. Automatic checks wait while Steam downloads or a game runs.`;
+  const original = view.original;
+  ui.original.hidden = original === null;
+  if (!original) return;
+  const name = original.region?.name;
+  const restart = view.steam === "closed" ? "" : " Putting it back restarts Steam.";
+  const before = name ? `Steam used ${name}` : "Steam chose the region itself";
+  ui.originalNote.textContent = `Before Download Region's first change, ${before}.${restart}`;
+  ui.restore.textContent = name ? `Put back ${name}` : "Let Steam choose again";
+  ui.restore.disabled = view.activity.kind !== "idle";
 }
 
 function renderOffer(view: View, now: Date): void {
@@ -92,11 +139,17 @@ function renderOffer(view: View, now: Date): void {
     to && from
       ? `${speed(to)} against ${speed(from)} from ${offer.from.name}, measured ${when(offer.at, now)}.`
       : `Measured ${when(offer.at, now)}.`;
+  const closed = view.steam === "closed";
   ui.switch.disabled = switching;
   ui.notNow.hidden = switching;
-  ui.switch.textContent = switching ? "Restarting Steam" : `Restart Steam on ${offer.to.name}`;
-  ui.offerNote.textContent =
-    view.activity.kind === "switching" && view.activity.slow
+  ui.switch.textContent = closed
+    ? `Switch to ${offer.to.name}`
+    : switching
+      ? "Restarting Steam"
+      : `Restart Steam on ${offer.to.name}`;
+  ui.offerNote.textContent = closed
+    ? "Steam is closed, so it uses the new region the next time it starts."
+    : view.activity.kind === "switching" && view.activity.slow
       ? "Steam is still closing. If Steam asks you something, answer it there. Steam reopens once it has closed."
       : "Steam closes and reopens, so a download in progress stops while it restarts.";
 }
@@ -178,19 +231,36 @@ function board(rows: Row[], current: number | undefined, ranked: boolean): void 
   );
 }
 
-function isSchedule(value: string): value is Schedule {
-  return (schedules as readonly string[]).includes(value);
+function oneOf<T extends string>(choices: readonly T[], value: string): T | undefined {
+  return choices.find((choice) => choice === value);
+}
+
+function change(update: Partial<Settings>): void {
+  if (latest) void call("set_settings", { settings: { ...latest.settings, ...update } });
 }
 
 ui.check.addEventListener("click", () => void call("check_now"));
 ui.switch.addEventListener("click", () => void call("switch_now"));
 ui.notNow.addEventListener("click", () => void call("not_now"));
+ui.restore.addEventListener("click", () => void call("restore_original"));
 ui.schedule.addEventListener("change", () => {
-  if (isSchedule(ui.schedule.value)) void call("set_schedule", { schedule: ui.schedule.value });
+  const schedule = oneOf(schedules, ui.schedule.value);
+  if (schedule) change({ schedule });
+});
+ui.whenFaster.addEventListener("change", () => {
+  const whenFaster = oneOf(whenFasterChoices, ui.whenFaster.value);
+  if (whenFaster) change({ whenFaster });
+});
+ui.heavier.addEventListener("change", () => {
+  change({ heavierTest: ui.heavier.checked });
 });
 ui.startup.addEventListener("change", () => {
-  void call("set_start_with_windows", { enabled: ui.startup.checked });
+  change({ startWithWindows: ui.startup.checked });
 });
+ui.autoUpdate.addEventListener("change", () => {
+  change({ autoUpdate: ui.autoUpdate.checked });
+});
+ui.installUpdate.addEventListener("click", () => void call("install_update"));
 window.addEventListener("focus", () => void call("refresh"));
 setInterval(() => {
   if (latest) render(latest, new Date());

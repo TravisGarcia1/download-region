@@ -5,7 +5,8 @@ use tauri::AppHandle;
 
 use crate::checker::{self, core_of, publish};
 use crate::core::View;
-use crate::settings::Schedule;
+use crate::settings::Settings;
+use crate::updates::{self, After};
 
 #[tauri::command]
 pub fn snapshot(app: AppHandle) -> View {
@@ -33,19 +34,25 @@ pub fn not_now(app: AppHandle) {
 }
 
 #[tauri::command]
-pub fn set_schedule(app: AppHandle, schedule: Schedule) {
+pub async fn restore_original(app: AppHandle) {
+    checker::restore_original(&app).await;
+}
+
+#[tauri::command]
+pub async fn set_settings(app: AppHandle, settings: Settings) {
     let core = core_of(&app);
-    core.lock().settings.schedule = schedule;
+    let previous = std::mem::replace(&mut core.lock().settings, settings.clone());
     core.save_settings();
-    core.replan.notify_one();
+    if previous.schedule != settings.schedule {
+        core.replan.notify_one();
+    }
+    if previous.start_with_windows != settings.start_with_windows {
+        crate::sync_start_at_sign_in(app.clone(), true).await;
+    }
     publish(&app);
 }
 
 #[tauri::command]
-pub fn set_start_with_windows(app: AppHandle, enabled: bool) {
-    let core = core_of(&app);
-    core.lock().settings.start_with_windows = enabled;
-    core.save_settings();
-    crate::sync_autostart(&app, enabled);
-    publish(&app);
+pub async fn install_update(app: AppHandle) {
+    updates::install(&app, After::Window).await;
 }

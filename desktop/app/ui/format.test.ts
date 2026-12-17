@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { nextCheck, ping, speed, when } from "./format";
-import type { View } from "./view";
+import { nextCheck, ping, speed, updateNote, when } from "./format";
+import type { Settings, View } from "./view";
 
 const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12 };
+
+const settings: Settings = {
+  schedule: "every12Hours",
+  whenFaster: "switchOrAsk",
+  heavierTest: false,
+  startWithWindows: true,
+  autoUpdate: true,
+};
 
 function view(changes: Partial<View>): View {
   return {
@@ -14,7 +22,9 @@ function view(changes: Partial<View>): View {
     offer: null,
     notice: null,
     nextCheck: null,
-    settings: { schedule: "every12Hours", startWithWindows: true },
+    original: null,
+    settings,
+    updates: { version: "0.1.0", source: "direct", available: null },
     ...changes,
   };
 }
@@ -50,7 +60,7 @@ describe("nextCheck", () => {
   const now = new Date(2026, 11, 17, 19, 30);
 
   it("says when checks are off or due", () => {
-    expect(nextCheck(view({ settings: { schedule: "manual", startWithWindows: true } }), now)).toBe(
+    expect(nextCheck(view({ settings: { ...settings, schedule: "manual" } }), now)).toBe(
       "Automatic checks are off.",
     );
     expect(nextCheck(view({ nextCheck: now.getTime() / 1000 - 5 }), now)).toBe(
@@ -59,5 +69,44 @@ describe("nextCheck", () => {
     expect(
       nextCheck(view({ nextCheck: new Date(2026, 11, 18, 7, 30).getTime() / 1000 }), now),
     ).toBe("Next check tomorrow at 7:30 AM.");
+  });
+});
+
+describe("updateNote", () => {
+  const direct = (available: string | null) => ({
+    version: "0.1.0",
+    source: "direct" as const,
+    available,
+  });
+
+  it("names the version and who updates it", () => {
+    expect(updateNote(view({ updates: { ...direct(null), source: "store" } }))).toBe(
+      "Version 0.1.0. The Microsoft Store keeps Download Region up to date.",
+    );
+    expect(updateNote(view({ updates: { ...direct("0.2.0"), source: "none" } }))).toBe(
+      "Version 0.1.0.",
+    );
+  });
+
+  it("says when a new version installs", () => {
+    expect(updateNote(view({ updates: direct(null) }))).toBe(
+      "Version 0.1.0. New versions install while this window is closed.",
+    );
+    expect(updateNote(view({ updates: direct("0.2.0") }))).toBe(
+      "Version 0.1.0. Version 0.2.0 installs once this window is closed.",
+    );
+    expect(updateNote(view({ updates: direct("0.2.0"), activity: { kind: "updating" } }))).toBe(
+      "Installing version 0.2.0. Download Region restarts in a moment.",
+    );
+  });
+
+  it("only offers a new version when automatic updates are off", () => {
+    const manual = { ...settings, autoUpdate: false };
+    expect(updateNote(view({ settings: manual, updates: direct(null) }))).toBe(
+      "Version 0.1.0. Download Region checks once a day and shows new versions here.",
+    );
+    expect(updateNote(view({ settings: manual, updates: direct("0.2.0") }))).toBe(
+      "Version 0.1.0. Version 0.2.0 is ready to install.",
+    );
   });
 });
