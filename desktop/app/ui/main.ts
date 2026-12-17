@@ -115,9 +115,10 @@ function renderSettings(view: View): void {
   ui.original.hidden = original === null;
   if (!original) return;
   const name = original.region?.name;
-  const restart = view.steam === "closed" ? "" : " Restoring it restarts Steam.";
+  const action = name ? `Restoring ${name}` : "Letting Steam pick again";
+  const restart = view.steam === "closed" ? "" : ` ${action} restarts Steam.`;
   const before = name ? `Steam used ${name}` : "Steam picked the region itself";
-  ui.originalNote.textContent = `${before} before Download Region first changed it.${restart}`;
+  ui.originalNote.textContent = `${before} before Download Region first changed the region.${restart}`;
   ui.restore.textContent = name ? `Restore ${name}` : "Let Steam pick again";
   ui.restore.disabled = view.activity.kind !== "idle";
 }
@@ -205,7 +206,7 @@ function deferredNote(view: View): string | undefined {
 
 function resultsNote(duringDownload: boolean): string {
   return duringDownload
-    ? "Steam was downloading during this check, so these speeds are lower than your connection's full speed."
+    ? "Steam was downloading during this check, so these speeds may be lower than your connection's full speed."
     : "Fastest first. When speeds are within 15% of each other, the lower ping goes first.";
 }
 

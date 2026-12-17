@@ -83,7 +83,7 @@ How it changes the setting:
 ## Limits
 
 - Far regions are only pinged in a normal run. Their download speed is not measured.
-- A test while Steam is downloading measures spare capacity, not each region's full speed.
+- A test while Steam is downloading may read lower than each region's full speed.
 - Steam spreads one download over many servers at once. The test measures the servers Steam tries
   first for each region, not Steam's exact mix.
 - Back-to-back runs on one line differ by up to about 25%, which is why a switch needs a 25% gain.
@@ -101,7 +101,7 @@ the Desktop workflow run). They are unsigned, so Windows may warn before running
 download-region status          Steam's region setting, what Steam is doing, speeds it logged
 download-region test [--heavy]  Measure the closest regions and the one Steam uses now
 download-region set <cell>      Switch region; asks before restarting Steam
-download-region restore         Put back the region you had before the first switch
+download-region restore         Restore the region you had before the first switch
 download-region regions         List regions and their cell numbers
 ```
 

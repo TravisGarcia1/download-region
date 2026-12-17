@@ -184,7 +184,7 @@ pub async fn sync_start_at_sign_in(app: AppHandle, asked: bool) {
         inner.settings.start_with_windows = actual;
         if wanted {
             inner.notice = Some(
-                "Windows has turned off Start with Windows for Download Region. Turn it back on in Windows Settings, under Apps, then Startup."
+                "Start with Windows is turned off for Download Region in Windows Settings. Turn it back on under Apps, then Startup."
                     .to_owned(),
             );
         }

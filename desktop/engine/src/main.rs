@@ -18,7 +18,7 @@ Usage:
   download-region status          Show Steam's region setting and what Steam is doing
   download-region test [--heavy]  Measure the closest regions and the one Steam uses now
   download-region set <cell>      Switch Steam's download region (asks before restarting Steam)
-  download-region restore         Put back the region you had before the first switch
+  download-region restore         Restore the region you had before the first switch
   download-region regions         List regions and their cell numbers";
 
 const SPEED_TESTS: usize = 3;
@@ -127,7 +127,7 @@ async fn test(heavy: bool) -> Fallible {
     let state = policy::steam_state(running, log.as_ref());
     if state == SteamState::Downloading {
         println!(
-            "Steam is downloading right now, so these readings show spare capacity, not full speed.\n"
+            "Steam is downloading right now, so these readings may be lower than your connection's full speed.\n"
         );
     }
     let budget = if heavy { HEAVY } else { QUICK };
