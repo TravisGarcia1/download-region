@@ -34,6 +34,9 @@ that answer faster, more accurate or easier to act on, or it does not ship.
   helper or token first. Never rename a variant other code depends on.
 - **One owner per idea.** A constant, region list or Steam host list lives in
   one file and everything imports it.
+- **Check current docs, not memory.** Our Vite, Tailwind, Vitest and Zod
+  versions are newer than most training data. Look up APIs with Context7
+  before writing against them.
 - **Follow a published style guide** for anything this file does not cover:
   Google's TypeScript style guide, React's own docs for components and hooks.
 
@@ -88,6 +91,9 @@ that answer faster, more accurate or easier to act on, or it does not ship.
   one icon family (Lucide), icons only for things the user recognises.
 - **Look at it before calling it done.** Screenshot the running page at phone
   and desktop width, in light and dark, and actually check it.
+- **Design skills.** For new or reshaped UI, follow the `frontend-design`
+  skill. Before calling UI work done, run `web-design-guidelines` on the
+  changed files. Where a skill and this file disagree, this file wins.
 
 ### Quality floor (every screen, every change)
 
