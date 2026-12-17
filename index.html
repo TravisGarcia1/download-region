@@ -17,7 +17,14 @@
       property="og:description"
       content="One click tests every Steam download region from your connection and tells you which one to pick. No login, nothing stored."
     />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://downloadregion.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Download Region: find your best Steam download region, over a world map of Steam's regions."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -48,7 +55,9 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
     <script src="/theme.js"></script>
@@ -271,6 +280,57 @@
             to start from. The page talks only to this site and to Steam's servers on
             steamcontent.com. You don't sign in, and the site keeps nothing about you.
           </p>
+        </div>
+      </section>
+
+      <section id="questions" aria-labelledby="questions-title" class="how">
+        <h2 id="questions-title">Questions</h2>
+        <div class="how-text faq">
+          <div>
+            <h3>How do I change my Steam download region?</h3>
+            <p>
+              In Steam, open Settings, then Downloads, and choose a region under Download Region.
+              Steam switches to it the next time it starts, so restart Steam afterwards.
+            </p>
+          </div>
+          <div>
+            <h3>Is the closest region always the fastest?</h3>
+            <p>
+              Often, but not always. A busy region, or a long route through your internet provider,
+              can make a farther region faster. That's why the test downloads real game data from
+              the quickest few regions instead of trusting response time alone.
+            </p>
+          </div>
+          <div>
+            <h3>Why did a different region win this time?</h3>
+            <p>
+              Everyone downloading at that moment shares Steam's servers, and your own connection
+              changes through the day. Speeds within 15% of each other count as a tie, so if two
+              regions trade places, either one is a good pick.
+            </p>
+          </div>
+          <div>
+            <h3>Will Steam only use the region I pick?</h3>
+            <p>
+              No. Steam starts with that region, but one download can also pull from other servers,
+              including your internet provider's own Steam cache. Picking a good region gives it the
+              best place to start.
+            </p>
+          </div>
+          <div>
+            <h3>Can I run the test on my phone?</h3>
+            <p>
+              Run it on the computer where you use Steam. A phone measures its own connection, which
+              can be very different from your PC's, especially on mobile data.
+            </p>
+          </div>
+          <div>
+            <h3>Is this made by Valve?</h3>
+            <p>
+              No. Download Region is an independent tool, not affiliated with Valve. It uses Steam's
+              public server list and public game files, and you never sign in.
+            </p>
+          </div>
         </div>
       </section>
     </main>
