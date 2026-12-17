@@ -120,11 +120,11 @@ on. The uninstaller removes the Run key value.
 
 To try the package before the Store: turn on Developer Mode in Windows Settings, unzip the CI
 artifact, and in PowerShell run `Add-AppxPackage -Register .\msix\layout\AppxManifest.xml`.
-`Get-AppxPackage DownloadRegion* | Remove-AppxPackage` removes it.
+`Get-AppxPackage Plainworks.DownloadRegion | Remove-AppxPackage` removes it.
 
-The manifest's `Identity` and `PublisherDisplayName` are development values. Before the first
-submission they must be replaced with the ones Partner Center shows under Product identity once
-the app name is reserved.
+The manifest's `Identity` and `PublisherDisplayName` are the values Partner Center shows under
+Product identity for the reserved name Download Region (publisher Plainworks, Store ID
+9NLQ8JFHDS8L, as of 2026-12-17).
 
 ## Updates
 
