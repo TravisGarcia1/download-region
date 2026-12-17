@@ -32,6 +32,8 @@ jobs:
       - run: npm ci
       - run: npm audit signatures
       - run: npm audit --omit=dev --audit-level=moderate
+      # Build tools run on every deploy, so known-malicious or badly broken ones must fail CI too.
+      - run: npm audit --audit-level=high
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck

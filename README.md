@@ -37,7 +37,8 @@ npm run lint && npm run typecheck && npm run format:check
 ## Deploy
 
 Netlify builds from `netlify.toml`. Security headers, including a strict Content-Security-Policy
-that only allows this site and `*.steamcontent.com`, are set there.
+that only allows this site and `*.steamcontent.com`, live in `public/_headers`. `vite preview`
+serves the same headers, so the end-to-end tests fail if the page breaks its own policy.
 
 ## Fonts
 

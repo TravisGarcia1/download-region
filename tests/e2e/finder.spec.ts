@@ -118,3 +118,21 @@ test("remembers a light or dark theme choice", async ({ page }) => {
   await expect(html).not.toHaveAttribute("data-theme");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });
+
+test("runs a whole test under the site's real security headers", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  await mockSteam(page);
+  const response = await page.goto("/");
+  expect(response?.headers()["content-security-policy"]).toContain(
+    "require-trusted-types-for 'script'",
+  );
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Copy region name" }).click();
+  expect(errors).toEqual([]);
+});
