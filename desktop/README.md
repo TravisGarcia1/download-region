@@ -143,15 +143,16 @@ Product identity for the reserved name Download Region (publisher Plainworks, St
   looks for updates.
 - The key protects every installed copy: whoever holds it and can publish to downloadregion.com
   can ship code to every user, and if it is lost no update reaches them again. So, in this order:
-  1. Decide first whether the repo goes public or moves to GitHub Pro. On a private repo on GitHub
-     Free, repository secrets reach any workflow on any branch, and a build runs third-party code
-     (every crate's build script, every npm build tool). Environments limited to `main` need a
-     public repo or Pro.
+  1. Make the repo public first (Travis chose "Go public, GPL-3.0" on 2026-12-17). On a private
+     repo on GitHub Free, repository secrets reach any workflow on any branch, and a build runs
+     third-party code (every crate's build script, every npm build tool). Environments limited to
+     `main`, with a required reviewer, need a public repo on the Free plan.
   2. On a trusted PC, run `npx tauri signer generate -w ~/.tauri/downloadregion.key` with a
      password. Keep the key and password in a password manager and an offline backup, never in
      Netlify or the repo. Put the public key in `tauri.conf.json`.
   3. Store the private key and password as `TAURI_SIGNING_PRIVATE_KEY` and
-     `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in a GitHub environment limited to `main`.
+     `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in a GitHub environment limited to `main`, with Travis
+     as its required reviewer so nothing is signed until he approves the run.
   4. Build in a job with no secrets. Sign the built installer in a separate job that only runs the
      signer in that environment: `npx tauri signer sign --app-version <version> <installer>`. The
      app refuses a signature that is not bound to the version `latest.json` announces. Then

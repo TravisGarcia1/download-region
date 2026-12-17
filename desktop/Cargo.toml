@@ -6,6 +6,7 @@ resolver = "3"
 edition = "2024"
 rust-version = "1.100"
 publish = false
+license = "GPL-3.0-only"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

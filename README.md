@@ -48,3 +48,14 @@ from other hosts. Icons are inline SVG from Lucide (ISC license). `public/world.
 Natural Earth land data (public domain) via the world-atlas package, in an Equal Earth projection.
 
 See `AGENTS.md` for how we write code here.
+
+## License
+
+The code is free software under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`):
+you may use, study, change and share it, and any copy you distribute, changed or not, must offer
+its source under the same license. The license covers the code only. It grants no right to
+the names Download Region and Plainworks, the logo or the downloadregion.com domain, so a changed
+copy you distribute needs its own name. The fonts, icons and map data above keep their own
+licenses.
+
+Security problems: see [SECURITY.md](SECURITY.md).
