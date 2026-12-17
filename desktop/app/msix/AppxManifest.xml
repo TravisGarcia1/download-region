@@ -26,7 +26,7 @@
     <Application Id="DownloadRegion" Executable="download-region-app.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="Download Region"
-        Description="Measures Steam's download regions from your connection and moves Steam to a clearly faster one."
+        Description="Tests Steam's download regions from your connection and switches Steam to a faster one."
         BackgroundColor="transparent"
         Square150x150Logo="images\Square150x150Logo.png"
         Square44x44Logo="images\Square44x44Logo.png" />

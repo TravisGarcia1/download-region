@@ -154,7 +154,7 @@ async fn ready(app: &AppHandle, manual: bool) -> Option<(Install, Look)> {
     let Some(install) = look.install.take() else {
         let mut inner = core.lock();
         inner.notice = Some(
-            "Steam was not found on this PC. Install Steam or start it once, and Download Region looks again in 15 minutes."
+            "Download Region looks for Steam again in 15 minutes."
                 .to_owned(),
         );
         inner.retry_at = Some(now() + plan::BUSY_RETRY);
@@ -235,7 +235,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
         });
         if results.iter().all(|r| r.speed.is_none()) {
             inner.notice = Some(
-                "No region answered. Check your internet connection. Download Region tries again at the next check."
+                "No region responded. Check your internet connection. Download Region tries again at the next check."
                     .to_owned(),
             );
         }
@@ -315,12 +315,12 @@ async fn switch_closed_steam(app: &AppHandle, install: Install, cell: u32) {
     let changed = spawn_blocking(move || steam::change(&install, Change::Region(cell))).await;
     let notice = match changed {
         Ok(Ok(())) => format!(
-            "Steam was closed, so Download Region switched it to {}. Steam uses it when it starts.",
+            "Switched Steam to {} while it was closed. Steam uses it the next time it starts.",
             label(cell)
         ),
         Ok(Err(e)) => sentence(&e.to_string()),
         Err(_) => {
-            "Download Region could not switch Steam's region. It tries again after the next check."
+            "Download Region couldn't switch Steam's region. It tries again after the next check."
                 .to_owned()
         }
     };
@@ -345,9 +345,9 @@ pub async fn switch_now(app: &AppHandle) {
             inner.memory.offer = None;
         }
         inner.notice = Some(match restarted {
-            Ok(Restart::Reopened) => format!("Steam reopened with {name}."),
+            Ok(Restart::Reopened) => format!("Switched to {name}. Steam has restarted."),
             Ok(Restart::WasClosed) => {
-                format!("Switched Steam to {name}. Steam uses it when it starts.")
+                format!("Switched to {name}. Steam uses it the next time it starts.")
             }
             Err(message) => message,
         });
@@ -369,16 +369,19 @@ pub async fn restore_original(app: &AppHandle) {
     let notice = match (restart(app, Change::Original).await, original) {
         (Err(message), _) => message,
         (Ok(Restart::Reopened), Original(Some(cell))) => {
-            format!("Put back {}. Steam reopened with it.", label(cell))
+            format!("Restored {}. Steam has restarted.", label(cell))
         }
         (Ok(Restart::WasClosed), Original(Some(cell))) => {
-            format!("Put back {}. Steam uses it when it starts.", label(cell))
+            format!(
+                "Restored {}. Steam uses it the next time it starts.",
+                label(cell)
+            )
         }
         (Ok(Restart::Reopened), Original(None)) => {
-            "Steam chooses the region itself again. Steam reopened.".to_owned()
+            "Steam picks the region itself again. Steam has restarted.".to_owned()
         }
         (Ok(Restart::WasClosed), Original(None)) => {
-            "Steam chooses the region itself again from its next start.".to_owned()
+            "Steam picks the region itself again from its next start.".to_owned()
         }
     };
     core.lock().notice = Some(notice);
@@ -399,7 +402,7 @@ async fn restart(app: &AppHandle, change: Change) -> Result<Restart, String> {
     let handle = app.clone();
     spawn_blocking(move || {
         let install = Install::locate()
-            .ok_or_else(|| "Steam was not found on this PC, so nothing changed.".to_owned())?;
+            .ok_or_else(|| "Download Region can't find Steam, so nothing changed.".to_owned())?;
         steam::restart_with(&install, change, || {
             core_of(&handle).lock().activity = Activity::Switching { slow: true };
             publish(&handle);
@@ -407,9 +410,9 @@ async fn restart(app: &AppHandle, change: Change) -> Result<Restart, String> {
         .map_err(|e| sentence(&e.to_string()))
     })
     .await
-    .unwrap_or_else(|_| {
-        Err("Download Region could not change Steam's region. Try again.".to_owned())
-    })
+    .unwrap_or_else(
+        |_| Err("Download Region couldn't change Steam's region. Try again.".to_owned()),
+    )
     .map(|()| {
         if was_closed {
             Restart::WasClosed
@@ -428,7 +431,7 @@ pub fn quit(app: &AppHandle) {
         let switching = matches!(inner.activity, Activity::Switching { .. });
         if switching {
             inner.quit_when_idle = true;
-            inner.notice = Some("Download Region quits once Steam has reopened.".to_owned());
+            inner.notice = Some("Download Region quits after Steam reopens.".to_owned());
         }
         switching
     };

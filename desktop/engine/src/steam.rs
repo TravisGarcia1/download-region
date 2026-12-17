@@ -31,15 +31,15 @@ impl fmt::Display for SteamError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Elevated => f.write_str(
-                "This window runs as administrator, and Steam would restart with admin rights too. Run Download Region from a normal window.",
+                "Download Region is running as administrator, so Steam would restart as administrator too. Start Download Region without administrator rights.",
             ),
             Self::Running => f.write_str("Steam is open. Close Steam first, then try again."),
             Self::Playing => f.write_str("A game is running. Close the game, then try again."),
             Self::Unknown => f.write_str(
-                "Steam's content log could not be read, so there is no telling whether a game is running. Close Steam yourself, then try again.",
+                "Steam's download log can't be read, so Download Region can't tell whether a game is running. Close Steam yourself, then try again.",
             ),
             Self::Config(e) => e.fmt(f),
-            Self::Io(e) => write!(f, "could not check or control Steam: {e}"),
+            Self::Io(e) => write!(f, "couldn't check or control Steam: {e}"),
         }
     }
 }

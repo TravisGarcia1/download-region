@@ -100,7 +100,7 @@ fn welcome(source: Source) -> String {
     } else {
         "starts with Windows and checks every 12 hours"
     };
-    format!("Download Region {defaults}. Change any of this in Settings below.")
+    format!("Download Region {defaults}. You can change this in Settings below.")
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -184,7 +184,7 @@ pub async fn sync_start_at_sign_in(app: AppHandle, asked: bool) {
         inner.settings.start_with_windows = actual;
         if wanted {
             inner.notice = Some(
-                "Windows has Download Region turned off for startup. Turn it on in Windows Settings, under Apps, then Startup."
+                "Windows has turned off Start with Windows for Download Region. Turn it back on in Windows Settings, under Apps, then Startup."
                     .to_owned(),
             );
         }
@@ -194,9 +194,9 @@ pub async fn sync_start_at_sign_in(app: AppHandle, asked: bool) {
 }
 
 pub fn notify_offer(app: &AppHandle, to: u32, from: u32) {
-    let title = "A faster Steam download region";
+    let title = "Faster Steam region found";
     let body = format!(
-        "{} measured clearly faster than {}. Open Download Region to switch.",
+        "{} tested faster than {}. Open Download Region to switch.",
         label(to),
         label(from)
     );

@@ -83,8 +83,8 @@ function show(payload: unknown): void {
 
 function render(view: View, now: Date): void {
   const missing = view.steam === "missing";
-  ui.regionLabel.textContent = missing ? "Download Region could not find" : "Steam downloads from";
-  ui.region.textContent = missing ? "Steam" : (view.current?.name ?? "No region set yet");
+  ui.regionLabel.textContent = missing ? "Download Region can't find" : "Steam downloads from";
+  ui.region.textContent = missing ? "Steam" : (view.current?.name ?? "Not known yet");
   ui.steam.textContent = steamStatus(view);
   renderOffer(view, now);
   renderResults(view, now);
@@ -115,10 +115,10 @@ function renderSettings(view: View): void {
   ui.original.hidden = original === null;
   if (!original) return;
   const name = original.region?.name;
-  const restart = view.steam === "closed" ? "" : " Putting it back restarts Steam.";
-  const before = name ? `Steam used ${name}` : "Steam chose the region itself";
-  ui.originalNote.textContent = `Before Download Region's first change, ${before}.${restart}`;
-  ui.restore.textContent = name ? `Put back ${name}` : "Let Steam choose again";
+  const restart = view.steam === "closed" ? "" : " Restoring it restarts Steam.";
+  const before = name ? `Steam used ${name}` : "Steam picked the region itself";
+  ui.originalNote.textContent = `${before} before Download Region first changed it.${restart}`;
+  ui.restore.textContent = name ? `Restore ${name}` : "Let Steam pick again";
   ui.restore.disabled = view.activity.kind !== "idle";
 }
 
@@ -134,24 +134,20 @@ function renderOffer(view: View, now: Date): void {
   const reading = (cell: number) => view.last?.rows.find((row) => row.cell === cell);
   const to = reading(offer.to.cell);
   const from = reading(offer.from.cell);
-  ui.offerTitle.textContent = `${offer.to.name} measured clearly faster`;
+  ui.offerTitle.textContent = `${offer.to.name} tested faster`;
   ui.offerDetail.textContent =
     to && from
-      ? `${speed(to)} against ${speed(from)} from ${offer.from.name}, measured ${when(offer.at, now)}.`
-      : `Measured ${when(offer.at, now)}.`;
+      ? `${speed(to)} compared with ${speed(from)} on ${offer.from.name}. Checked ${when(offer.at, now)}.`
+      : `Checked ${when(offer.at, now)}.`;
   const closed = view.steam === "closed";
   ui.switch.disabled = switching;
   ui.notNow.hidden = switching;
-  ui.switch.textContent = closed
-    ? `Switch to ${offer.to.name}`
-    : switching
-      ? "Restarting Steam"
-      : `Restart Steam on ${offer.to.name}`;
+  ui.switch.textContent = switching && !closed ? "Restarting Steam" : `Switch to ${offer.to.name}`;
   ui.offerNote.textContent = closed
     ? "Steam is closed, so it uses the new region the next time it starts."
     : view.activity.kind === "switching" && view.activity.slow
-      ? "Steam is still closing. If Steam asks you something, answer it there. Steam reopens once it has closed."
-      : "Steam closes and reopens, so a download in progress stops while it restarts.";
+      ? "Waiting for Steam to close. If Steam shows a question, answer it there. Steam reopens after it closes."
+      : "Steam restarts to use the new region. A download in progress pauses and picks up again after.";
 }
 
 function renderResults(view: View, now: Date): void {
@@ -167,8 +163,8 @@ function renderResults(view: View, now: Date): void {
     ui.resultsTitle.textContent = "Checking regions";
     ui.resultsNote.textContent =
       activity.total === 0
-        ? "Finding Steam's servers and pinging every region."
-        : `Downloaded from ${activity.done.toString()} of ${activity.total.toString()} regions.`;
+        ? "Finding the closest regions."
+        : `Tested ${activity.done.toString()} of ${activity.total.toString()} regions.`;
     board(activity.rows, view.current?.cell, false);
     ui.next.textContent = "";
     return;
@@ -189,9 +185,9 @@ function renderResults(view: View, now: Date): void {
 }
 
 const checkSteps = [
-  "Pings every Steam region to find the closest ones.",
-  "Downloads from those and from the one Steam uses.",
-  "Ranks them by the speed it measured.",
+  "Finds the closest Steam regions by ping.",
+  "Downloads test files from them and from the region Steam uses now.",
+  "Ranks them by download speed.",
 ];
 
 function step(text: string): HTMLLIElement {
@@ -204,13 +200,13 @@ function step(text: string): HTMLLIElement {
 function deferredNote(view: View): string | undefined {
   const offer = view.offer;
   if (!offer?.deferred || !offer.fresh) return undefined;
-  return `Download Region switches Steam to ${offer.to.name} the next time Steam is closed.`;
+  return `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
 }
 
 function resultsNote(duringDownload: boolean): string {
   return duringDownload
-    ? "Measured while Steam was downloading, so these speeds show spare capacity, not full speed."
-    : "Fastest first. Speeds within 15% count as a tie, and the closer region goes first.";
+    ? "Steam was downloading during this check, so these speeds are lower than your connection's full speed."
+    : "Fastest first. When speeds are within 15% of each other, the lower ping goes first.";
 }
 
 function board(rows: Row[], current: number | undefined, ranked: boolean): void {
@@ -225,7 +221,7 @@ function board(rows: Row[], current: number | undefined, ranked: boolean): void 
       if (row.cell === current) {
         const here = document.createElement("span");
         here.className = "here";
-        here.textContent = "now";
+        here.textContent = "current";
         name.append(here);
       }
       const rate = document.createElement("span");

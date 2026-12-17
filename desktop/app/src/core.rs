@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use downloadregion_engine::catalog::region_name;
+pub use downloadregion_engine::catalog::region_label as label;
 use downloadregion_engine::policy::SteamState;
 use serde::Serialize;
 use tokio::sync::Notify;
@@ -221,10 +221,6 @@ impl Core {
             (_, None) => "Download Region".to_owned(),
         }
     }
-}
-
-pub fn label(cell: u32) -> String {
-    region_name(cell).map_or_else(|| format!("Steam's own pick (cell {cell})"), str::to_owned)
 }
 
 pub fn now() -> u64 {

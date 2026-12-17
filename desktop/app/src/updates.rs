@@ -161,10 +161,8 @@ pub async fn install(app: &AppHandle, after: After) {
         {
             let mut inner = core.lock();
             inner.updates.available = None;
-            inner.notice = Some(
-                "The update could not be installed. Download Region tries again tomorrow."
-                    .to_owned(),
-            );
+            inner.notice =
+                Some("The update didn't install. Download Region tries again tomorrow.".to_owned());
         }
         release(app);
     }
