@@ -1,0 +1,20 @@
+[2026-12-15 23:05:54] Client version: 1794536281
+[2026-12-15 23:05:57] Got 30 download sources and 0 caching proxies via ContentServerDirectoryService::BYieldingGetServersForSteamPipe (CellID 1 / Launcher 0)
+[2026-12-15 23:05:57] Moving to source priority class '6'
+[2026-12-15 23:05:57] Created download interface of type 'CDN' (2) to host steam-cache.isp.example.net (steam-cache.isp.example.net)
+[2026-12-15 23:06:58] Current download rate: 180.250 Mbps
+[2026-12-15 23:07:10] AppID 730 state changed : Fully Installed,App Running,
+[2026-12-15 23:11:48] stats: (SteamCache, 474) cache4-ord1.steamcontent.com: 278041968 Bytes, 187 sec (11.92 Mbps). 1376 Hits / 0 Misses (100 %, 100 % bytes), score 0.9175
+[2026-12-15 23:11:48] stats: (CDN, 64) steam-cache.isp.example.net: 2789196048 Bytes, 194 sec (114.76 Mbps). 0 Hits / 1 Misses (0 %, 0 % bytes), score 0.5552
+[2026-12-15 23:11:48] stats: (Invalid, 0) : 6481439728 Bytes, 198 sec (261.77 Mbps). 62201 Hits / 133 Misses (100 %, 100 % bytes), score 0.0000
+
+[2026-12-16 20:11:47] Client version: 1797451042
+[2026-12-16 20:12:15] Got 34 download sources and 0 caching proxies via ContentServerDirectoryService::BYieldingGetServersForSteamPipe (CellID 31 / Launcher 0)
+[2026-12-16 20:12:21] AppID 1174180 state changed : Update Required,Update Queued,Update Running,
+[2026-12-16 20:12:25] AppID 1174180 App update changed : Running Update,Downloading,Staging,
+[2026-12-16 20:13:28] Current download rate: 263.727 Mbps
+[2026-12-16 20:14:29] Current download rate: 274.354 Mbps
+[2026-12-16 20:20:00] AppID 570 state changed : Fully Installed,App Running,
+[2026-12-16 20:25:00] AppID 570 state changed : Fully Installed,
+[2026-12-16 21:23:50] stats: (SteamCache, 12) cache2-sea1.steamcontent.com: 1000000000 Bytes, 100 sec (80.00 Mbps). 1 Hits / 0 Misses (100 %, 100 % bytes), score 0.5
+[2026-12-16 21:23:50] stats: (SteamCache, 474) cache4-ord1.steamcontent.com: 22000000 Bytes, 13 sec (13.54 Mbps). 1 Hits / 0 Misses (100 %, 100 % bytes), score 0.9

@@ -1,0 +1,2 @@
+# Fixtures are byte-exact test input: a Windows checkout must not turn LF into CRLF.
+desktop/engine/tests/fixtures/** -text

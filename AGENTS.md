@@ -27,6 +27,8 @@ that answer faster, more accurate or easier to act on, or it does not ship.
 - **Strict types and zero warnings.** TypeScript `strict`, no `any`, no
   non-null `!` to silence the checker. Lint, typecheck and format (Prettier)
   run in CI and must be clean, not "mostly clean".
+- **Rust in `desktop/` is held to the same bar**: rustfmt, clippy pedantic with
+  `-D warnings`, `unsafe` forbidden, `Cargo.lock` committed.
 - **Validate at the edges.** Anything from the network, the URL, the client or
   Steam is parsed with a schema (e.g. Zod) once, at the boundary. Inside, trust
   the types.
@@ -157,8 +159,8 @@ that answer faster, more accurate or easier to act on, or it does not ship.
 - Each worktree runs its own `npm ci`; nothing is shared but the git store.
 - Run two dev servers side by side with different ports (`npm run dev -- --port 5174`).
 - **Tests never touch the real Steam network.** Unit tests stub `fetch`; Playwright
-  routes `/api/servers` and `*.steamcontent.com`. Live checks against Steam are
-  manual and on purpose, never in CI.
+  routes `/api/servers` and `*.steamcontent.com`. Desktop tests read fixtures, never
+  a real Steam folder. Live checks against Steam are manual and on purpose, never in CI.
 - **Every PR gets a Netlify deploy preview**: that is the place for a real run
   against Steam before merging. Production deploys only from `main`.
 - Dependabot opens grouped weekly update PRs; they go through CI like any other.

@@ -1,0 +1,26 @@
+{
+  "regions": [
+    { "cell": 1, "name": "US - Chicago" },
+    { "cell": 31, "name": "US - Seattle" },
+    { "cell": 64, "name": "US - Los Angeles" },
+    { "cell": 65, "name": "US - Dallas" },
+    { "cell": 50, "name": "US - Atlanta" },
+    { "cell": 63, "name": "US - Washington DC" },
+    { "cell": 25, "name": "Brazil - Sao Paulo" },
+    { "cell": 4, "name": "UK - London" },
+    { "cell": 14, "name": "France - Paris" },
+    { "cell": 15, "name": "Netherlands - Amsterdam" },
+    { "cell": 5, "name": "Germany - Frankfurt" },
+    { "cell": 92, "name": "Austria - Vienna" },
+    { "cell": 38, "name": "Poland - Warsaw" },
+    { "cell": 66, "name": "Sweden - Stockholm" },
+    { "cell": 32, "name": "Japan - Tokyo" },
+    { "cell": 33, "name": "Hong Kong" },
+    { "cell": 35, "name": "Singapore" },
+    { "cell": 52, "name": "Australia - Sydney" }
+  ],
+  "chunks": [
+    { "path": "/depot/363971/chunk/2ec3626658d13a51f3d8c2ba647815c2b9c846e1", "bytes": 235856 },
+    { "path": "/depot/363971/chunk/6701fe71974b73c6c6ab396b396cb6a5816ca8f3", "bytes": 229792 }
+  ]
+}

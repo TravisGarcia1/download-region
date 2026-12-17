@@ -1,0 +1,45 @@
+"InstallConfigStore"
+{
+	"Software"
+	{
+		"Valve"
+		{
+			"Steam"
+			{
+				"AutoUpdateWindowEnabled"		"0"
+				"ShaderCacheManager"
+				{
+					"HasCurrentBucket"		"1"
+				}
+				"Accounts"
+				{
+					"example"
+					{
+						"SteamID"		"76561190000000000"
+					}
+				}
+				"CellIDServerOverride"		"1"
+				"SentryFile"		"C:\\Steam\\ssfn0"
+				"Decoy"
+				{
+					"CellIDServerOverride"		"99"
+				}
+				"DownloadThrottleKbps"		"0"
+				"AllowDownloadsDuringGameplay"		"0"
+				"depots"
+				{
+					"228988"
+					{
+						"CDN"		"0"
+					}
+				}
+				"CurrentCellID"		"2"
+				"TimeCellIDSet"		"1780000000"
+			}
+		}
+	}
+	"Music"
+	{
+		"CellIDServerOverride"		"5"
+	}
+}

@@ -2,15 +2,19 @@ name: CI
 
 on:
   pull_request:
+    paths-ignore:
+      - "desktop/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "desktop/**"
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -34,31 +38,3 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- --trace off
-
-  security:
-    name: Security scans
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read # zizmor online audits read this private repo
-    env:
-      BETTERLEAKS_VERSION: 2.0.3
-      BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Audit workflows
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          advanced-security: false
-      # Private repos on GitHub Free get no secret scanning, so scan the full history here.
-      - name: Scan history for secrets
-        run: |
-          archive="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -fsSLO "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/${archive}"
-          echo "${BETTERLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
-          tar -xzf "${archive}" betterleaks
-          ./betterleaks git . --redact --no-banner

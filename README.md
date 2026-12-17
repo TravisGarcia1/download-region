@@ -10,11 +10,17 @@ One click finds your fastest Steam download region. No login, nothing stored.
 2. The browser times a few tiny requests to one server in each region, from the visitor's own
    connection, and ranks regions by median response time.
 3. For the 3 fastest-answering regions, it downloads real public game-content chunks (known
-   sizes, listed in `src/regions.ts`) with 6 parallel requests for up to 3 seconds or 25 MB, and
+   sizes, listed in `shared/steam.json`) with 6 parallel requests for up to 3 seconds or 25 MB, and
    reports the measured Mbps. The region with the highest measured speed is recommended.
 
 Steam's servers send no CORS headers, so responses are opaque. The page can't read the bytes,
 but Resource Timing reports when each download finished, and chunk sizes are known in advance.
+
+## Desktop app
+
+`desktop/` holds the Windows app that keeps Steam's Download Region on the fastest region. See
+[desktop/README.md](desktop/README.md). The region and chunk lists both apps use live in
+`shared/steam.json`.
 
 ## Develop
 
