@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { median, rankByPing, rankRegions, type RegionResult } from "./rank";
+
+const result = (
+  name: string,
+  pingMs: number | undefined,
+  load = 50,
+  mbps?: number,
+): RegionResult => ({
+  region: { cell: 0, name, load, hosts: [] },
+  pingMs,
+  mbps,
+});
+
+describe("median", () => {
+  it("handles odd, even and empty input", () => {
+    expect(median([30, 10, 20])).toBe(20);
+    expect(median([40, 10, 20, 30])).toBe(25);
+    expect(median([])).toBeUndefined();
+  });
+});
+
+describe("rankByPing", () => {
+  it("puts the lowest ping first and silent regions last", () => {
+    const ranked = rankByPing([result("slow", 120), result("down", undefined), result("fast", 20)]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["fast", "slow", "down"]);
+  });
+
+  it("breaks near ties by server load", () => {
+    const ranked = rankByPing([result("busy", 20, 90), result("quiet", 23, 30)]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["quiet", "busy"]);
+  });
+
+  it("keeps a consistent order when loads are equal", () => {
+    const ranked = rankByPing([result("c", 28), result("b", 24), result("a", 17)]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["a", "b", "c"]);
+  });
+
+  it("does not mutate its input", () => {
+    const input = [result("b", 50), result("a", 10)];
+    rankByPing(input);
+    expect(input[0]?.region.name).toBe("b");
+  });
+});
+
+describe("rankRegions", () => {
+  it("puts measured download speed ahead of response time", () => {
+    const ranked = rankRegions([
+      result("closest", 10, 50, 80),
+      result("unmeasured", 30),
+      result("fastest", 20, 50, 300),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["fastest", "closest", "unmeasured"]);
+  });
+});

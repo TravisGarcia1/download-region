@@ -1,0 +1,71 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const regions = [
+  { cell: 1, name: "US - Chicago", load: 60, hosts: ["cache1-ord1.steamcontent.com"] },
+  { cell: 4, name: "UK - London", load: 40, hosts: ["cache1-lhr1.steamcontent.com"] },
+  { cell: 52, name: "Australia - Sydney", load: 20, hosts: ["cache1-syd1.steamcontent.com"] },
+];
+const pingDelayMs: Record<string, number> = { ord1: 120, lhr1: 20, syd1: 250 };
+const chunkDelayMs: Record<string, number> = { ord1: 10, lhr1: 80, syd1: 150 };
+
+async function mockSteam(page: Page): Promise<void> {
+  await page.route("**/api/servers", (route) =>
+    route.fulfill({ json: { regions, chunksOk: true } }),
+  );
+  await page.route("https://*.steamcontent.com/**", async (route) => {
+    const url = route.request().url();
+    const site = /-([a-z]{3}\d)\./.exec(url)?.[1] ?? "";
+    const delays = url.includes("/chunk/") ? chunkDelayMs : pingDelayMs;
+    await new Promise((resolve) => setTimeout(resolve, delays[site] ?? 0));
+    await route.fulfill({ status: 200, body: "" });
+  });
+}
+
+test("one click recommends the region with the fastest download", async ({ page }) => {
+  await mockSteam(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best-speed")).toContainText("Mbps");
+  const rows = page.locator("#list li");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.last()).toContainText("Australia - Sydney");
+});
+
+test("shows a clear error when the server list is down", async ({ page }) => {
+  await page.route("**/api/servers", (route) => route.fulfill({ status: 502, json: {} }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#error-text")).toContainText("Couldn't reach Steam's server list");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("selects the region name when copying is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () =>
+      Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await mockSteam(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Copy region name" }).click();
+  await expect(page.getByRole("button", { name: /Couldn't copy/ })).toBeVisible();
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe("US - Chicago");
+});
+
+test("copies the region name", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = (text: string) => {
+      document.documentElement.dataset.copied = text;
+      return Promise.resolve();
+    };
+  });
+  await mockSteam(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Copy region name" }).click();
+  await expect(page.getByRole("button", { name: "Region name copied" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-copied", "US - Chicago");
+});

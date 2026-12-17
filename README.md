@@ -1,3 +1,36 @@
-# Steam Server Finder
+# Download Region (downloadregion.com)
 
-One click finds your fastest Steam download region.
+One click finds your fastest Steam download region. No login, nothing stored.
+
+## How it works
+
+1. `/api/servers` (a Netlify Function) asks Steam's public content server directory for each real
+   download region and returns a few least-loaded servers per region. Netlify's CDN caches the
+   answer for 5 minutes, and the function takes no input, so it can't be used as a proxy.
+2. The browser times a few tiny requests to one server in each region, from the visitor's own
+   connection, and ranks regions by median response time.
+3. For the 3 fastest-answering regions, it downloads real public game-content chunks (known
+   sizes, listed in `src/regions.ts`) with 6 parallel requests for up to 3 seconds or 25 MB, and
+   reports the measured Mbps. The region with the highest measured speed is recommended.
+
+Steam's servers send no CORS headers, so responses are opaque. The page can't read the bytes,
+but Resource Timing reports when each download finished, and chunk sizes are known in advance.
+
+## Develop
+
+Requires Node 24+.
+
+```sh
+npm install
+npx netlify dev     # site + function at http://localhost:8888
+npm test            # unit tests
+npm run e2e         # Playwright, with Steam mocked
+npm run lint && npm run typecheck && npm run format:check
+```
+
+## Deploy
+
+Netlify builds from `netlify.toml`. Security headers, including a strict Content-Security-Policy
+that only allows this site and `*.steamcontent.com`, are set there.
+
+See `AGENTS.md` for how we write code here.

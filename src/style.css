@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: light-dark(#f2f7f8, #0b2230);
+  --color-ink: light-dark(#0b2230, #e8f6f7);
+  --color-muted: light-dark(#3f5866, #a7bfc8);
+  --color-surface: light-dark(#ffffff, #10303f);
+  --color-line: light-dark(#d4e2e6, #1d4152);
+  --color-track: light-dark(#dce8eb, #1a3b4b);
+  --color-primary: light-dark(#0b7d78, #3fd0c9);
+  --color-primary-strong: light-dark(#075e5a, #6fe0da);
+  --color-on-primary: light-dark(#ffffff, #052027);
+  --color-destructive: light-dark(#b42318, #ff8a7a);
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-bg text-ink antialiased;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.wrap {
+  @apply mx-auto w-full max-w-3xl px-5;
+}
+
+.num {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  @apply min-h-12 rounded-xl bg-primary px-6 text-lg font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-strong disabled:opacity-60;
+}
+
+.btn-quiet {
+  @apply min-h-11 rounded-lg border border-line bg-surface px-4 font-medium transition-colors duration-150 hover:bg-track;
+}
+
+:where(button):focus-visible {
+  @apply outline-3 outline-offset-2 outline-primary;
+}
+
+.panel {
+  @apply min-h-56 rounded-2xl border border-line bg-surface p-6;
+}
+
+.reveal {
+  animation: reveal 300ms ease-out;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}

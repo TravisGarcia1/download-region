@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CHUNKS, REGIONS } from "../src/regions";
+import handler, { config, pickServers, type Directory } from "../netlify/functions/servers";
+
+const server = (host: string, cell: number | undefined, load: number, type = "SteamCache") => ({
+  type,
+  cell_id: cell,
+  host,
+  weighted_load: load,
+});
+
+const directory = (servers: Directory["response"]["servers"]): Directory => ({
+  response: { servers },
+});
+
+describe("pickServers", () => {
+  const chicago = { cell: 1, name: "US - Chicago" };
+
+  it("keeps the region's own least-loaded caches", () => {
+    const picked = pickServers(
+      chicago,
+      directory([
+        server("cache1-ord1.steamcontent.com", 1, 80),
+        server("cache2-ord1.steamcontent.com", 1, 40),
+        server("cache3-sea1.steamcontent.com", 31, 10),
+        server("google2.cdn.steampipe.steamcontent.com", undefined, 1, "CDN"),
+      ]),
+    );
+    expect(picked).toEqual({
+      cell: 1,
+      name: "US - Chicago",
+      load: 60,
+      hosts: ["cache2-ord1.steamcontent.com", "cache1-ord1.steamcontent.com"],
+    });
+  });
+
+  it("drops hosts outside the steamcontent allowlist", () => {
+    const picked = pickServers(
+      chicago,
+      directory([
+        server("cache1-ord1.evil.example", 1, 1),
+        server("cache1-ord1.steamcontent.com", 1, 9),
+      ]),
+    );
+    expect(picked?.hosts).toEqual(["cache1-ord1.steamcontent.com"]);
+  });
+
+  it("returns nothing when the region has no servers of its own", () => {
+    expect(
+      pickServers(chicago, directory([server("cache1-par1.steamcontent.com", 14, 5)])),
+    ).toBeUndefined();
+  });
+});
+
+const request = (query = "") => new Request(`https://downloadregion.com/api/servers${query}`);
+
+function steam(chunkLength: (path: string) => string | null) {
+  return vi.fn((url: string, init?: RequestInit) => {
+    const parsed = new URL(url);
+    if (init?.method === "HEAD") {
+      const length = chunkLength(parsed.pathname);
+      return Promise.resolve(
+        new Response(null, {
+          status: length === null ? 404 : 200,
+          headers: length === null ? {} : { "content-length": length },
+        }),
+      );
+    }
+    const cell = Number(parsed.searchParams.get("cell_id"));
+    return Promise.resolve(
+      Response.json(directory([server("cache1-abc1.steamcontent.com", cell, 50)])),
+    );
+  });
+}
+
+const realSize = (path: string) => String(CHUNKS.find((c) => c.path === path)?.bytes ?? 0);
+
+describe("handler", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("answers 502 when Steam is unreachable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    expect((await handler(request())).status).toBe(502);
+  });
+
+  it("ignores malformed Steam responses", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ nope: true })));
+    expect((await handler(request())).status).toBe(502);
+  });
+
+  it("refuses query strings so callers can't bypass the CDN cache", async () => {
+    const fetchSpy = steam(realSize);
+    vi.stubGlobal("fetch", fetchSpy);
+    expect((await handler(request("?x=1"))).status).toBe(404);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns cacheable regions and confirms the test chunks exist", async () => {
+    vi.stubGlobal("fetch", steam(realSize));
+    const res = await handler(request());
+    const body = (await res.json()) as { regions: unknown[]; chunksOk: boolean };
+    expect(res.status).toBe(200);
+    expect(body.regions).toHaveLength(REGIONS.length);
+    expect(body.chunksOk).toBe(true);
+    expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("s-maxage=300");
+  });
+
+  it("flags missing or resized test chunks", async () => {
+    vi.stubGlobal(
+      "fetch",
+      steam(() => null),
+    );
+    expect(((await (await handler(request())).json()) as { chunksOk: boolean }).chunksOk).toBe(
+      false,
+    );
+    vi.stubGlobal(
+      "fetch",
+      steam(() => "92"),
+    );
+    expect(((await (await handler(request())).json()) as { chunksOk: boolean }).chunksOk).toBe(
+      false,
+    );
+  });
+
+  it("is rate limited per visitor", () => {
+    expect(config.rateLimit).toMatchObject({ aggregateBy: ["ip", "domain"] });
+  });
+});
