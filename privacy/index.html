@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy: Download Region</title>
+    <meta
+      name="description"
+      content="Download Region has no accounts, no cookies and no trackers. What the site, its host and Steam's servers see when you run the test, and what the Windows app reads on your PC."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://downloadregion.com/privacy/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the page</a>
+
+    <header class="wrap flex h-16 items-center justify-between sm:h-19">
+      <a href="/" class="brand" translate="no">Download Region</a>
+      <div class="flex items-center gap-2 sm:gap-4">
+        <a href="/" class="link">Run the test</a>
+        <button
+          id="theme"
+          type="button"
+          class="theme"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          title="Switch to dark theme"
+        >
+          <svg
+            class="icon sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            class="icon moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap doc">
+      <h1>Privacy</h1>
+      <p class="updated">Last updated December 17, 2026</p>
+
+      <p class="lede">
+        <span translate="no">Download Region</span> has no accounts, no cookies, no ads and no
+        trackers. The test runs in your browser, and its results stay there.
+      </p>
+
+      <h2>When you run the test</h2>
+      <ul>
+        <li>
+          Your browser asks this site for Steam's current list of download servers. The request
+          carries nothing about you beyond what every web request carries, such as your IP address
+          and browser type. To build that list, our server asks Steam's public server directory at
+          api.steampowered.com and checks that the test files are still on Steam's download servers.
+          Those requests carry nothing about you.
+        </li>
+        <li>
+          Your browser then connects straight to Steam's download servers on steamcontent.com, which
+          Valve and its network partners run. It times a few small requests to every region and
+          downloads public game files from the quickest ones: up to 150&nbsp;MB, or 450&nbsp;MB with
+          the heavier test. Those servers see your IP address and browser type, as any website does.
+          What Valve does with that is covered by
+          <a href="https://store.steampowered.com/privacy_agreement/">Valve's privacy policy</a>.
+        </li>
+        <li>
+          Your browser works out the result and shows it on the page. It is not sent to us or saved
+          anywhere, and closing the page clears it.
+        </li>
+      </ul>
+
+      <h2>What our host sees</h2>
+      <ul>
+        <li>
+          The site runs on <a href="https://www.netlify.com/privacy/">Netlify</a>. Like every web
+          host, Netlify receives each request's IP address, browser type, the page asked for and the
+          page you came from. It keeps these request logs for a limited time to deliver, secure and
+          rate-limit the site, and handles them for us under its data processing agreement.
+        </li>
+        <li>
+          We use Netlify's built-in analytics, which counts page views, top pages, the sites that
+          sent visitors and their approximate location from those same logs. It adds no script and
+          no cookie to the page, and we see only totals, never an individual visitor.
+        </li>
+        <li>
+          The server list can be asked for 20 times a minute from one IP address, so nobody can use
+          this site to flood Steam's servers. Netlify counts this. We store nothing for it.
+        </li>
+      </ul>
+
+      <h2>What your browser keeps</h2>
+      <p>
+        If you switch between the light and dark theme, your browser saves that choice in its local
+        storage as <code translate="no">theme</code>, so the page looks the same next time. It never
+        leaves your device, and clearing this site's data removes it. The site sets no cookies and
+        does not fingerprint your browser.
+      </p>
+
+      <h2>The Windows app</h2>
+      <p>
+        The app is not released yet. This is what it does, and this page will change if that changes
+        before release.
+      </p>
+      <ul>
+        <li>
+          It reads Steam's settings file <code translate="no">config.vdf</code> for the Download
+          Region setting, and Steam's download log to see when Steam is downloading, how fast, and
+          whether a game is running. It also reads where Steam is installed from the Windows
+          registry, and checks whether Steam is running.
+        </li>
+        <li>
+          <code translate="no">config.vdf</code> also holds your Steam account name. The app never
+          sends anything from these files anywhere.
+        </li>
+        <li>
+          When a check finds a clearly faster region, by default it changes Steam's Download Region
+          on its own while Steam is closed and asks first while Steam is open. Its settings let you
+          have it wait until Steam is closed instead, or never change anything on its own. It never
+          restarts Steam without your click.
+        </li>
+        <li>
+          Before its first change, it saves a full copy of <code translate="no">config.vdf</code>,
+          account name included, next to the original in Steam's config folder, so you can put your
+          old region back. The copy stays on your PC until you delete it.
+        </li>
+        <li>
+          In its own folder on your PC (<code translate="no"
+            >%LOCALAPPDATA%\com.downloadregion.app</code
+          >), it saves its settings and its latest check: when it ran, which region Steam was set
+          to, and the speeds it measured. The uninstaller deletes this folder if you tick “Delete
+          application data”.
+        </li>
+        <li>
+          It connects to Steam's server directory at api.steampowered.com and to the download
+          servers Steam lists for your connection, which can include Steam's network partners and
+          your internet provider's Steam cache. It downloads public game files to test them, the
+          same way the website does.
+        </li>
+        <li>
+          Updates: the Microsoft Store version is updated by the Store, under
+          <a href="https://www.microsoft.com/privacy/privacystatement"
+            >Microsoft's privacy statement</a
+          >, and never contacts this site. The version downloaded from this site checks
+          downloadregion.com for a newer version about 10 minutes after it starts and once a day
+          after that. That request carries nothing but your IP address and the updater's name and
+          version, and when an update exists it downloads it from this site too. It installs updates
+          automatically unless you turn that off in its settings, and then it shows the new version
+          in its window with a button to install it.
+        </li>
+        <li>It sends no usage data, crash reports or test results to us or anyone else.</li>
+      </ul>
+
+      <h2>What we never do</h2>
+      <p>
+        We don't sell or share personal information, show ads, track you across other sites, send
+        email or ask you to sign in. Because nothing here tracks you, there is nothing to opt out
+        of: the site works the same whether or not your browser sends Do Not Track or Global Privacy
+        Control. The site is not meant for children under 13, and we don't knowingly collect
+        personal information from anyone.
+      </p>
+
+      <h2>Your rights</h2>
+      <p>
+        Depending on where you live, laws such as the GDPR, the UK GDPR and California's privacy
+        laws give you the right to ask what personal information we hold about you, to get a copy,
+        and to have it corrected or deleted. We hold nothing tied to you. Netlify's request logs
+        aren't linked to a name or account, and they expire on their own. If you email us, the
+        message is kept by our email provider,
+        <a href="https://www.zoho.com/privacy.html">Zoho Mail</a>. We use your address only to
+        reply, and delete the conversation when it is done.
+      </p>
+      <p>
+        For visitors in the European Union and the United Kingdom: the request logs and page view
+        totals are processed on the basis of our legitimate interest in running, securing and
+        improving the site (GDPR Article 6(1)(f)). Netlify processes them in the United States and
+        states that it complies with the EU-U.S. Data Privacy Framework and its UK extension. You
+        can complain to your local data protection authority at any time.
+      </p>
+
+      <h2>Who runs this site</h2>
+      <p>
+        <span translate="no">Download Region</span> is an independent project based in the United
+        States. It is not affiliated with Valve or Steam. For anything about privacy, email
+        <a href="mailto:contact@downloadregion.com">contact@downloadregion.com</a>.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        When we change how the site or the app handles data, we update this page first and change
+        the date at the top. The history of this page is kept in the site's source code.
+      </p>
+    </main>
+
+    <footer class="wrap">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
+      >
+        <span translate="no">Download Region</span>
+        <nav aria-label="Legal" class="flex gap-5">
+          <a href="/privacy/" class="foot-link" aria-current="page">Privacy</a>
+          <a href="/terms/" class="foot-link">Terms</a>
+        </nav>
+        <span>Not affiliated with Valve or Steam.</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/page.ts"></script>
+  </body>
+</html>

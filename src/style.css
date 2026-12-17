@@ -43,7 +43,7 @@ button {
 }
 
 .link {
-  @apply rounded-sm text-[0.9375rem] whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink;
+  @apply inline-flex min-h-11 items-center rounded-sm text-[0.9375rem] whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink;
 }
 
 .theme {
@@ -345,5 +345,68 @@ button {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.foot-link {
+  @apply inline-flex min-h-11 items-center rounded-sm underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-ink;
+}
+
+.foot-link[aria-current="page"] {
+  @apply text-ink no-underline;
+}
+
+.doc {
+  @apply max-w-[46rem] pt-10 pb-20 sm:pt-16;
+
+  & h1,
+  & h2 {
+    @apply text-balance;
+  }
+
+  & h1 {
+    @apply text-[2.5rem] leading-[1.05] font-extrabold sm:text-[3.25rem];
+    font-stretch: 115%;
+    letter-spacing: -0.025em;
+  }
+
+  & .updated {
+    @apply mt-3 text-[0.9375rem] text-muted;
+  }
+
+  & .lede {
+    @apply mt-8 text-xl leading-normal font-medium;
+  }
+
+  & h2 {
+    @apply mt-12 border-t border-line pt-6 text-[1.375rem] font-extrabold;
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+  }
+
+  & p:not(.updated, .lede),
+  & ul {
+    @apply mt-4 max-w-[65ch] text-muted;
+  }
+
+  & li {
+    @apply mt-3 list-disc pl-1;
+  }
+
+  & ul {
+    @apply pl-5;
+  }
+
+  & li::marker {
+    @apply text-slow;
+  }
+
+  & a {
+    @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+  }
+
+  & code {
+    @apply text-[0.9375em] text-ink;
+    overflow-wrap: anywhere;
   }
 }

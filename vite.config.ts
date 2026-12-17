@@ -17,6 +17,8 @@ function pageHeaders(file = "public/_headers"): Record<string, string> {
 
 export default defineConfig({
   plugins: [tailwindcss()],
+  appType: "mpa",
+  input: ["index.html", "privacy/index.html", "terms/index.html"],
   build: { target: "es2022" },
   preview: { headers: pageHeaders() },
   test: { include: ["src/**/*.test.ts", "tests/*.test.ts", "desktop/app/ui/*.test.ts"] },

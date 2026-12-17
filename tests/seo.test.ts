@@ -26,4 +26,14 @@ describe("search and agent metadata", () => {
     expect(quoted.length).toBeGreaterThan(0);
     for (const text of quoted) expect(page).toContain(text);
   });
+
+  it("lists each page in the sitemap under its own canonical address", () => {
+    const listed = [...read("public/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (m) => m[1],
+    );
+    const canonical = ["index.html", "privacy/index.html", "terms/index.html"].map(
+      (file) => /<link rel="canonical" href="([^"]+)"/.exec(read(file))?.[1],
+    );
+    expect(listed).toEqual(canonical);
+  });
 });

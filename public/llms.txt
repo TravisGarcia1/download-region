@@ -17,3 +17,5 @@
 ## Links
 
 - [Run the test](https://downloadregion.com/): the tool itself, with a short explanation of how it works
+- [Privacy](https://downloadregion.com/privacy/): what the site, its host, Steam's servers and the Windows app see and keep
+- [Terms](https://downloadregion.com/terms/): data use, no speed promise, not affiliated with Valve

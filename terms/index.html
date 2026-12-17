@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terms: Download Region</title>
+    <meta
+      name="description"
+      content="The terms for using Download Region and its Windows app: free, as is, and not affiliated with Valve."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://downloadregion.com/terms/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the page</a>
+
+    <header class="wrap flex h-16 items-center justify-between sm:h-19">
+      <a href="/" class="brand" translate="no">Download Region</a>
+      <div class="flex items-center gap-2 sm:gap-4">
+        <a href="/" class="link">Run the test</a>
+        <button
+          id="theme"
+          type="button"
+          class="theme"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          title="Switch to dark theme"
+        >
+          <svg
+            class="icon sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            class="icon moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap doc">
+      <h1>Terms</h1>
+      <p class="updated">Last updated December 17, 2026</p>
+
+      <p class="lede">
+        <span translate="no">Download Region</span> is free to use. By using the site or the Windows
+        app, you agree to these terms. They are short.
+      </p>
+
+      <h2>What the test does</h2>
+      <ul>
+        <li>
+          The test downloads real game files from Steam's servers: up to 150&nbsp;MB, or 450&nbsp;MB
+          with the heavier test. On a metered or capped connection, that counts toward your data
+          allowance.
+        </li>
+        <li>
+          The result is a measurement of your connection at one moment. Speeds change with time of
+          day, your network and how busy Steam is, and Steam can still pick other servers during a
+          download. We don't promise any particular speed.
+        </li>
+      </ul>
+
+      <h2>The Windows app</h2>
+      <p>
+        The app changes Steam's Download Region setting on your PC as its settings say: by default
+        on its own while Steam is closed, and only after you click while Steam is open. It never
+        restarts Steam without your click. Before its first change, it saves a copy of your Steam
+        settings file so you can put your old region back. Steam may change how this setting works
+        at any time, which can stop the app from working.
+      </p>
+
+      <h2>Fair use</h2>
+      <p>
+        Don't use the site or the app to overload Steam's servers or ours, to get around their
+        limits or security, or for anything that breaks the law or Steam's own rules.
+      </p>
+
+      <h2>Steam and Valve</h2>
+      <p>
+        <span translate="no">Download Region</span> is an independent project. It is not affiliated
+        with, endorsed or sponsored by Valve Corporation. Steam and the Steam logo are trademarks or
+        registered trademarks of Valve Corporation in the U.S. and other countries. Region names
+        match Steam's own Download Region menu.
+      </p>
+
+      <h2>No warranty</h2>
+      <p>
+        The site and the app are provided as is, without warranties of any kind, to the extent the
+        law allows. We are not liable for any loss or damage from using them, including data
+        charges, slower downloads or changes to your Steam settings, to the extent the law allows.
+        Nothing here limits rights you have under the consumer protection laws of your country.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        We may update these terms. When we do, we change the date at the top. Questions go to
+        <a href="mailto:contact@downloadregion.com">contact@downloadregion.com</a>.
+      </p>
+    </main>
+
+    <footer class="wrap">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
+      >
+        <span translate="no">Download Region</span>
+        <nav aria-label="Legal" class="flex gap-5">
+          <a href="/privacy/" class="foot-link">Privacy</a>
+          <a href="/terms/" class="foot-link" aria-current="page">Terms</a>
+        </nav>
+        <span>Not affiliated with Valve or Steam.</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/page.ts"></script>
+  </body>
+</html>
