@@ -5,12 +5,18 @@ const regions = [
   { cell: 4, name: "UK - London", load: 40, hosts: ["cache1-lhr1.steamcontent.com"] },
   { cell: 52, name: "Australia - Sydney", load: 20, hosts: ["cache1-syd1.steamcontent.com"] },
 ];
-const pingDelayMs: Record<string, number> = { ord1: 120, lhr1: 20, syd1: 250 };
-const chunkDelayMs: Record<string, number> = { ord1: 10, lhr1: 1100, syd1: 1200 };
+const paris = {
+  cell: 14,
+  name: "France - Paris",
+  load: 30,
+  hosts: ["cache1-par1.steamcontent.com"],
+};
+const pingDelayMs: Record<string, number> = { ord1: 120, lhr1: 20, syd1: 250, par1: 300 };
+const chunkDelayMs: Record<string, number> = { ord1: 10, lhr1: 1100, syd1: 1200, par1: 10 };
 
-async function mockSteam(page: Page): Promise<void> {
+async function mockSteam(page: Page, listed = regions): Promise<void> {
   await page.route("**/api/servers", (route) =>
-    route.fulfill({ json: { regions, chunksOk: true } }),
+    route.fulfill({ json: { regions: listed, chunksOk: true } }),
   );
   await page.route("https://*.steamcontent.com/**", async (route) => {
     const url = route.request().url();
@@ -26,10 +32,20 @@ test("one click recommends the region with the fastest download", async ({ page 
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
   await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
-  await expect(page.locator("#best-speed")).toContainText("Mbps");
+  await expect(page.locator("#speed-stat")).toContainText("Mbps");
   const rows = page.locator("#list li");
   await expect(rows).toHaveCount(3);
   await expect(rows.last()).toContainText("Australia - Sydney");
+});
+
+test("shows regions without a download as response time only", async ({ page }) => {
+  await mockSteam(page, [...regions, paris]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#list li")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Response time only" })).toBeVisible();
+  await expect(page.locator("#rest li")).toHaveText([/France - Paris\s*\d+ ms/]);
 });
 
 test("offers the heavier test when the quick test hits its data limit", async ({ page }) => {
@@ -80,4 +96,25 @@ test("copies the region name", async ({ page }) => {
   await page.getByRole("button", { name: "Copy region name" }).click();
   await expect(page.getByRole("button", { name: "Region name copied" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-copied", "US - Chicago");
+});
+
+test("remembers a light or dark theme choice", async ({ page }) => {
+  await page.goto("/");
+  const html = page.locator("html");
+  const toggle = page.getByRole("button", { name: "Dark theme" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    "rgb(18, 13, 12)",
+  );
+
+  await toggle.click();
+  await page.reload();
+  await expect(html).not.toHaveAttribute("data-theme");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });

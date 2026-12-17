@@ -28,11 +28,16 @@ export function rankByPing(results: readonly RegionResult[]): RegionResult[] {
   });
 }
 
+export function sameSpeedAsTop(results: readonly RegionResult[]): RegionResult[] {
+  const measured = rankByPing(results).filter((r) => r.mbps !== undefined);
+  const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));
+  return measured.filter((r) => r.capped === true || (r.mbps ?? 0) >= top * SPEED_TIE);
+}
+
 export function rankRegions(results: readonly RegionResult[]): RegionResult[] {
   const byPing = rankByPing(results);
   const measured = byPing.filter((r) => r.mbps !== undefined);
-  const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));
-  const near = measured.filter((r) => r.capped === true || (r.mbps ?? 0) >= top * SPEED_TIE);
+  const near = sameSpeedAsTop(results);
   const rest = measured
     .filter((r) => !near.includes(r))
     .sort((a, b) => (b.mbps ?? 0) - (a.mbps ?? 0));

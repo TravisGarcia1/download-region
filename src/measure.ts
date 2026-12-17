@@ -89,14 +89,15 @@ async function pingRegion(region: RegionServers): Promise<RegionResult> {
 
 export async function pingAll(
   regions: readonly RegionServers[],
-  onProgress: (done: number) => void,
+  onProgress: (done: number, result: RegionResult) => void,
 ): Promise<RegionResult[]> {
   const results: RegionResult[] = [];
   const queue = [...regions];
   const worker = async () => {
     for (let region = queue.shift(); region; region = queue.shift()) {
-      results.push(await pingRegion(region));
-      onProgress(results.length);
+      const result = await pingRegion(region);
+      results.push(result);
+      onProgress(results.length, result);
     }
   };
   await Promise.all(Array.from({ length: PING_CONCURRENCY }, worker));

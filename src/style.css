@@ -1,79 +1,364 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url("./fonts/archivo.woff2") format("woff2");
+}
+
 @theme {
-  --color-bg: light-dark(#f2f7f8, #0b2230);
-  --color-ink: light-dark(#0b2230, #e8f6f7);
-  --color-muted: light-dark(#3f5866, #a7bfc8);
-  --color-surface: light-dark(#ffffff, #10303f);
-  --color-line: light-dark(#d4e2e6, #1d4152);
-  --color-track: light-dark(#dce8eb, #1a3b4b);
-  --color-primary: light-dark(#0b7d78, #3fd0c9);
-  --color-primary-strong: light-dark(#075e5a, #6fe0da);
-  --color-on-primary: light-dark(#ffffff, #052027);
-  --color-destructive: light-dark(#b42318, #ff8a7a);
+  --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-bg: light-dark(#f7f6f6, #120d0c);
+  --color-ink: light-dark(#1a0f0c, #f3eeec);
+  --color-muted: light-dark(#5c4b47, #a89d99);
+  --color-line: light-dark(#e2dcda, #2a2120);
+  --color-rule: light-dark(#1a0f0c, #4a3d3a);
+  --color-track: light-dark(#ece6e4, #221a18);
+  --color-land: light-dark(#e6dfdd, #221a18);
+  --color-quick: light-dark(#1a0f0c, #f3eeec);
+  --color-mid: light-dark(#7a6b67, #9a8d89);
+  --color-slow: light-dark(#b9aeab, #5a4c49);
+  --color-answer: light-dark(#c8361a, #f3eeec);
+  --color-accent: light-dark(#c8361a, #ff5a36);
+  --color-accent-strong: light-dark(#a82c14, #ff7a5c);
+  --color-on-accent: light-dark(#ffffff, #160806);
+  --color-focus: light-dark(#c8361a, #ff5a36);
 }
 
 :root {
   color-scheme: light dark;
+
+  &[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  &[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  scrollbar-color: var(--color-slow) var(--color-bg);
+  accent-color: var(--color-accent);
 }
 
 body {
-  @apply bg-bg text-ink antialiased;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  @apply bg-bg font-sans text-ink antialiased;
+  font-size: 1rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  @apply bg-accent text-on-accent;
+}
+
+button {
+  touch-action: manipulation;
 }
 
 .wrap {
-  @apply mx-auto w-full max-w-3xl px-5;
+  @apply mx-auto w-full max-w-[77.5rem] px-5 sm:px-8;
 }
 
-.num {
-  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.btn {
-  @apply min-h-12 rounded-xl bg-primary px-6 text-lg font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-strong disabled:opacity-60;
+.brand {
+  @apply rounded-sm text-[0.9375rem] font-extrabold whitespace-nowrap sm:text-base;
+  font-stretch: 112%;
 }
 
 .link {
-  @apply min-h-11 rounded text-left font-medium text-primary underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-primary-strong disabled:opacity-60;
+  @apply rounded-sm text-[0.9375rem] whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink;
+}
+
+.theme {
+  @apply -mr-2.5 inline-grid size-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:text-ink;
+}
+
+.theme[aria-pressed="true"] .sun,
+.theme[aria-pressed="false"] .moon {
+  @apply hidden;
+}
+
+.skip {
+  @apply fixed top-3 left-3 z-10 -translate-y-20 rounded-md bg-accent px-4 py-2 font-semibold text-on-accent focus:translate-y-0;
+}
+
+.icon {
+  @apply size-[1.125rem] shrink-0;
+}
+
+.chev {
+  @apply size-4 shrink-0 text-muted;
+}
+
+.btn-primary {
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[0.625rem] bg-accent px-5 font-semibold whitespace-nowrap text-on-accent transition-colors duration-150 hover:bg-accent-strong disabled:opacity-60;
+}
+
+.text-link {
+  @apply min-h-11 rounded-sm text-left text-[0.9375rem] font-medium underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
 }
 
 .btn-quiet {
-  @apply min-h-11 rounded-lg border border-line bg-surface px-4 font-medium transition-colors duration-150 hover:bg-track;
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[0.625rem] px-5 font-semibold whitespace-nowrap text-ink ring-[1.5px] ring-rule transition-colors duration-150 ring-inset hover:bg-track;
 }
 
-:where(button):focus-visible {
-  @apply outline-3 outline-offset-2 outline-primary;
+:where(a, button):focus-visible,
+#best:focus-visible {
+  @apply outline-2 outline-offset-3 outline-focus;
 }
 
-.panel {
-  @apply min-h-56 rounded-2xl border border-line bg-surface p-6;
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.map {
+  @apply relative -mx-5 sm:mx-0;
+  aspect-ratio: 1000 / 470;
+  max-height: max(9rem, 100svh - 16rem);
+}
+
+.land {
+  @apply absolute inset-0 bg-land;
+  mask: url("/world.svg") center / contain no-repeat;
+}
+
+.map svg {
+  @apply absolute inset-0 size-full overflow-visible;
+}
+
+.spot {
+  @apply fill-none stroke-mid;
+  stroke-width: 1.5;
+}
+
+.spot-quick {
+  @apply fill-quick stroke-none;
+}
+
+.spot-mid {
+  @apply fill-mid stroke-none;
+}
+
+.spot-slow {
+  @apply fill-slow stroke-none;
+}
+
+.spot-downloading {
+  @apply fill-none stroke-accent;
+  stroke-width: 2;
+}
+
+.spot-pick {
+  @apply fill-accent stroke-bg;
+  stroke-width: 3;
+}
+
+.halo {
+  @apply fill-none stroke-accent;
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+.pin-line {
+  @apply stroke-ink max-sm:hidden;
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+
+.pin-name {
+  @apply fill-ink font-bold max-sm:hidden;
+}
+
+.pin-speed {
+  @apply fill-muted font-medium max-sm:hidden;
+}
+
+.answer {
+  @apply grid gap-x-8 gap-y-5 border-b border-line pb-12 sm:gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end;
+}
+
+.stage {
+  @apply grid;
+  container-type: inline-size;
+}
+
+.stage > *,
+.side > * {
+  grid-area: 1 / 1;
+}
+
+.answer [inert] {
+  visibility: hidden;
+}
+
+.lead {
+  @apply block text-lg font-medium text-muted sm:text-[1.375rem];
+}
+
+.headline {
+  @apply block text-4xl leading-[1.02] font-extrabold sm:text-5xl xl:text-6xl;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.display {
+  @apply block text-[2.75rem] leading-[0.95] font-extrabold sm:text-7xl lg:text-8xl;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.display > span {
+  white-space: nowrap;
+}
+
+.fit {
+  font-size: min(6rem, calc(132cqi / var(--chars, 8)));
+
+  @variant sm {
+    font-size: min(6rem, calc(132cqi / var(--len, 12)));
+    white-space: nowrap;
+  }
+}
+
+/* Room for the largest name any region can produce, so the result never pushes the lists down. */
+.named {
+  @apply grid content-end gap-3;
+  min-height: calc(1.75rem + 0.75rem + 1.9 * min(6rem, 132cqi / var(--min-chars, 6)));
+
+  @variant sm {
+    min-height: calc(2.125rem + 0.75rem + 0.95 * min(6rem, 132cqi / var(--min-len, 9)));
+  }
+}
+
+.facts {
+  @apply text-lg text-muted sm:text-xl;
+  text-wrap: pretty;
+}
+
+.facts b {
+  @apply font-bold text-ink;
+}
+
+.readout {
+  @apply flex items-baseline gap-3 text-7xl leading-[0.95] font-extrabold sm:text-8xl;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+}
+
+.track {
+  @apply overflow-hidden rounded-full bg-track;
+}
+
+.fill {
+  @apply h-full w-full origin-left rounded-full bg-ink transition-transform duration-300 ease-out;
+  transform: scaleX(0);
+}
+
+.side {
+  @apply grid lg:justify-items-end;
+}
+
+.side > * {
+  @apply self-start lg:self-end;
+}
+
+.path {
+  @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem];
+}
+
+.lists {
+  @apply grid gap-x-18 gap-y-12 pt-12 pb-6 lg:grid-cols-[5fr_7fr];
+}
+
+.lists h2,
+.how h2 {
+  @apply text-[1.375rem] font-extrabold;
+  font-stretch: 112%;
+  letter-spacing: -0.015em;
+}
+
+.downloaded {
+  @apply mt-5 border-t border-rule;
+}
+
+.downloaded li {
+  @apply grid min-h-20 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-4 border-b border-line py-3;
+}
+
+.downloaded .name {
+  @apply text-xl font-bold;
+}
+
+.downloaded .sub {
+  @apply col-start-1 text-[0.9375rem] text-muted;
+}
+
+.downloaded .mbps {
+  @apply col-start-2 row-span-2 row-start-1 text-[2.25rem] leading-none font-extrabold whitespace-nowrap;
+  font-stretch: 120%;
+  letter-spacing: -0.03em;
+}
+
+.downloaded .mbps small {
+  @apply ml-1.5 text-[0.9375rem] font-semibold tracking-normal text-muted;
+  font-stretch: 100%;
+}
+
+.downloaded .working {
+  @apply col-start-2 row-span-2 row-start-1 text-[0.9375rem] text-muted;
+}
+
+.downloaded .pick .name,
+.downloaded .pick .mbps {
+  @apply text-accent;
+}
+
+.empty {
+  @apply border-b border-line py-5 text-muted;
+}
+
+.rest {
+  @apply mt-5 border-t border-rule sm:columns-2 sm:gap-x-10;
+}
+
+.rest li {
+  @apply flex min-h-11 break-inside-avoid items-center justify-between gap-4 border-b border-line;
+}
+
+.rest .ms {
+  @apply whitespace-nowrap text-muted;
+}
+
+.how {
+  @apply mt-10 grid gap-x-10 gap-y-4 border-t border-line pt-12 pb-16 lg:grid-cols-[15rem_minmax(0,1fr)];
+}
+
+.how-text {
+  @apply grid max-w-[65ch] gap-4 text-muted;
 }
 
 .reveal {
-  animation: reveal 300ms ease-out;
+  animation: reveal 480ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(10px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }
-}
-
-[tabindex="-1"]:focus {
-  outline: none;
 }

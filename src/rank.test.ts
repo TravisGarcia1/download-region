@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { median, rankByPing, rankRegions, type RegionResult } from "./rank";
+import { median, rankByPing, rankRegions, sameSpeedAsTop, type RegionResult } from "./rank";
 
 const result = (
   name: string,
@@ -66,5 +66,22 @@ describe("rankRegions", () => {
     const capped = { ...result("capped", 40, 50, 280), capped: true };
     const ranked = rankRegions([result("top", 60, 50, 400), capped]);
     expect(ranked.map((r) => r.region.name)).toEqual(["capped", "top"]);
+  });
+});
+
+describe("sameSpeedAsTop", () => {
+  it("returns the regions tied with the top speed, quickest answer first", () => {
+    const tied = sameSpeedAsTop([
+      result("far", 150, 50, 240),
+      result("near", 20, 50, 225),
+      result("slow", 10, 50, 120),
+      result("unmeasured", 5),
+    ]);
+    expect(tied.map((r) => r.region.name)).toEqual(["near", "far"]);
+  });
+
+  it("returns only the top region when nothing is close to it", () => {
+    const tied = sameSpeedAsTop([result("top", 30, 50, 400), result("slow", 10, 50, 120)]);
+    expect(tied.map((r) => r.region.name)).toEqual(["top"]);
   });
 });

@@ -1,5 +1,14 @@
 import { loadServers } from "./api";
 import {
+  lineChars,
+  renderDownloaded,
+  renderRest,
+  speedText,
+  splitName,
+  type BoardRow,
+} from "./board";
+import { drawMap } from "./map";
+import {
   FULL_TEST,
   QUICK_TEST,
   SPEED_REGIONS,
@@ -7,13 +16,15 @@ import {
   pingAll,
   type TestSize,
 } from "./measure";
-import { rankByPing, rankRegions, type RegionResult } from "./rank";
-
-const formatMbps = (r: RegionResult) => `${String(r.mbps)}${r.capped === true ? "+" : ""} Mbps`;
+import { rankByPing, rankRegions, sameSpeedAsTop, type RegionResult } from "./rank";
+import { REGIONS, type Region } from "./regions";
+import { setUpThemeSwitch } from "./theme";
 
 type View = "idle" | "running" | "result" | "error";
 
 class NoRegionsError extends Error {}
+
+const PING_SHARE = 0.3;
 
 function el(id: string): HTMLElement {
   const found = document.getElementById(id);
@@ -21,9 +32,9 @@ function el(id: string): HTMLElement {
   return found;
 }
 
-function button(id: string): HTMLButtonElement {
-  const found = el(id);
-  if (!(found instanceof HTMLButtonElement)) throw new Error(`#${id} is not a button`);
+function svg(id: string): SVGSVGElement {
+  const found = document.getElementById(id);
+  if (!(found instanceof SVGSVGElement)) throw new Error(`#${id} is not an svg`);
   return found;
 }
 
@@ -33,133 +44,192 @@ const views: Record<View, HTMLElement> = {
   result: el("result"),
   error: el("error"),
 };
-const runButton = button("run");
-const runFullButton = button("run-full");
-const copyButton = button("copy");
+const sideFor: Record<View, HTMLElement> = {
+  idle: el("start"),
+  running: el("progress"),
+  result: el("actions"),
+  error: el("error-actions"),
+};
+const map = svg("map");
+const best = el("best");
+const cappedNote = el("capped-note");
+const copyText = el("copy-text");
 const status = el("status");
 const bar = el("bar");
-const ranking = el("ranking");
-const list = el("list");
 const progress = el("progress");
+const readout = el("readout");
+const readoutLabel = el("readout-label");
+const announce = el("announce");
+const rankNote = el("rank-note");
+const restNote = el("rest-note");
+const list = el("list");
+const rest = el("rest");
+
+let rows = new Map<number, BoardRow>();
 
 function show(view: View): void {
-  for (const [name, node] of Object.entries(views)) node.hidden = name !== view;
-  views[view].classList.toggle("reveal", view === "result");
+  for (const [name, node] of Object.entries(views)) {
+    node.inert = name !== view;
+    node.classList.toggle("reveal", name === "result" && view === "result");
+  }
+  for (const [name, node] of Object.entries(sideFor)) node.inert = name !== view;
+  if (view !== "result") cappedNote.inert = true;
 }
 
 function setProgress(text: string, fraction: number): void {
-  const percent = String(Math.round(fraction * 100));
   status.textContent = text;
-  bar.style.width = `${percent}%`;
-  progress.setAttribute("aria-valuenow", percent);
+  bar.style.transform = `scaleX(${String(fraction)})`;
+  progress.setAttribute("aria-valuenow", String(Math.round(fraction * 100)));
 }
 
-function cell(text: string, className: string): HTMLSpanElement {
-  const span = document.createElement("span");
-  span.className = className;
-  span.textContent = text;
-  return span;
+function setReadout(value: string, label: string): void {
+  readout.textContent = value;
+  readoutLabel.textContent = label;
 }
 
-function renderList(ranked: readonly RegionResult[]): void {
-  const fastest = Math.max(...ranked.map((r) => r.mbps ?? 0), 1);
-  list.replaceChildren(
-    ...ranked.map((r, i) => {
-      const row = document.createElement("li");
-      row.className =
-        "grid grid-cols-[minmax(0,1fr)_6rem_4.5rem] items-center gap-x-3 gap-y-1 py-1.5";
-      const track = document.createElement("div");
-      track.className = "col-span-3 h-1.5 rounded-full bg-track";
-      const fill = document.createElement("div");
-      fill.className = `h-full rounded-full ${i === 0 ? "bg-primary" : "bg-muted/50"}`;
-      fill.style.width = `${String(r.mbps === undefined ? 0 : Math.max(2, (r.mbps / fastest) * 100))}%`;
-      track.append(fill);
-      row.append(
-        cell(r.region.name, i === 0 ? "font-semibold" : ""),
-        cell(r.mbps === undefined ? "" : formatMbps(r), "num text-right"),
-        cell(
-          r.pingMs === undefined ? "no reply" : `${String(r.pingMs)} ms`,
-          "num text-right text-muted",
-        ),
-        track,
-      );
-      return row;
-    }),
+function drawLive(): void {
+  const all = [...rows.values()];
+  const downloading = all.filter((r) => r.state === "downloading" || r.mbps !== undefined);
+  renderDownloaded(list, downloading, SPEED_REGIONS);
+  renderRest(
+    rest,
+    all.filter((r) => !downloading.includes(r)),
   );
+  drawMap(map, all);
+}
+
+function resetBoard(regions: readonly Region[], state: BoardRow["state"]): void {
+  rows = new Map(
+    regions.map((r) => [
+      r.cell,
+      { cell: r.cell, name: r.name, state, pingMs: undefined, mbps: undefined },
+    ]),
+  );
+  rankNote.textContent = "The 3 quickest regions download real Steam game data here.";
+  restNote.textContent =
+    state === "idle"
+      ? "Every Steam region is timed from your connection."
+      : "Timing every Steam region from your connection.";
+  drawLive();
+}
+
+function updateRow(cell: number, change: Partial<BoardRow>): void {
+  const row = rows.get(cell);
+  if (!row) return;
+  Object.assign(row, change);
+  drawLive();
+}
+
+function downloadedNote(sameSpeed: number): string {
+  return sameSpeed > 1
+    ? `These ${String(sameSpeed)} reach about the same speed, so the quickest to answer comes first.`
+    : "Real Steam game data, measured on your connection just now. Highest speed first.";
+}
+
+function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean): void {
+  const all: BoardRow[] = ranked.map((r, i) => ({
+    cell: r.region.cell,
+    name: r.region.name,
+    state: "done",
+    pingMs: r.pingMs,
+    mbps: r.mbps,
+    capped: r.capped,
+    rank: r.pingMs === undefined ? undefined : i + 1,
+  }));
+  renderDownloaded(
+    list,
+    all.filter((r) => r.mbps !== undefined),
+  );
+  renderRest(
+    rest,
+    all.filter((r) => r.mbps === undefined),
+  );
+  drawMap(map, all);
+  rankNote.textContent = chunksOk
+    ? downloadedNote(sameSpeedAsTop(ranked).length)
+    : "Steam's test files are unavailable right now, so regions are ranked by response time only.";
+  restNote.textContent = "Quickest first. On the map, stronger dots answered quicker.";
 }
 
 async function measure(size: TestSize): Promise<RegionResult[]> {
   setProgress("Getting Steam's server list", 0);
+  setReadout("0", `of ${String(REGIONS.length)} regions timed`);
   const { regions, chunksOk } = await loadServers();
-  el("rank-note").textContent = chunksOk
-    ? "Download speed is measured on the regions that answered fastest. The rest show response time."
-    : "Steam's test files are unavailable right now, so regions are ranked by response time only.";
-  const total = regions.length + SPEED_REGIONS;
-  const pinged = await pingAll(regions, (done) => {
-    setProgress(
-      `Checking response time: ${String(done)} of ${String(regions.length)} regions`,
-      done / total,
-    );
+  resetBoard(regions, "waiting");
+  announce.textContent = `Checking response time from ${String(regions.length)} regions.`;
+  const pinged = await pingAll(regions, (done, result) => {
+    updateRow(result.region.cell, { state: "done", pingMs: result.pingMs });
+    setProgress("Checking response time", (done / regions.length) * PING_SHARE);
+    setReadout(String(done), `of ${String(regions.length)} regions timed`);
   });
   const candidates = rankByPing(pinged)
     .filter((r) => r.pingMs !== undefined)
     .slice(0, chunksOk ? SPEED_REGIONS : 0);
   for (const [i, r] of candidates.entries()) {
-    setProgress(`Measuring download speed from ${r.region.name}`, (regions.length + i) / total);
-    const speed = await downloadSpeed(r.region, undefined, size);
+    const step = `${String(i + 1)} of ${String(candidates.length)}`;
+    setProgress(
+      "Measuring download speed",
+      PING_SHARE + (i / candidates.length) * (1 - PING_SHARE),
+    );
+    setReadout("0", `Mbps from ${r.region.name}, region ${step}`);
+    announce.textContent = `Measuring download speed from ${r.region.name}, region ${step}.`;
+    updateRow(r.region.cell, { state: "downloading" });
+    const speed = await downloadSpeed(
+      r.region,
+      (mbps) => {
+        readout.textContent = String(mbps);
+      },
+      size,
+    );
     r.mbps = speed?.mbps;
     r.capped = speed?.capped === true;
+    updateRow(r.region.cell, { state: "done", mbps: r.mbps, capped: r.capped });
   }
   setProgress("Done", 1);
-  return rankRegions(pinged);
+  const ranked = rankRegions(pinged);
+  drawRanking(ranked, chunksOk);
+  return ranked;
 }
 
 let lastSize = QUICK_TEST;
 
 async function run(size: TestSize): Promise<void> {
   lastSize = size;
-  runButton.disabled = true;
-  runFullButton.disabled = true;
-  ranking.hidden = true;
   show("running");
   status.focus();
   try {
     const ranked = await measure(size);
-    const best = ranked[0];
-    if (best?.pingMs === undefined) {
+    const top = ranked[0];
+    if (top?.pingMs === undefined) {
       throw new NoRegionsError();
     }
-    el("best").textContent = best.region.name;
-    el("best-speed").textContent =
-      best.mbps === undefined ? "Speed not measured" : formatMbps(best);
-    el("best-ms").textContent = `${String(best.pingMs)} ms`;
-    copyButton.textContent = "Copy region name";
-    el("capped-note").hidden = !(best.capped === true && size === QUICK_TEST);
-    renderList(ranked);
-    ranking.hidden = false;
+    splitName(best, top.region.name);
+    el("speed-stat").hidden = top.mbps === undefined;
+    el("best-speed").textContent = top.mbps === undefined ? "" : `${speedText(top)} Mbps`;
+    el("best-ms").textContent = `${String(top.pingMs)} ms`;
+    cappedNote.inert = !(top.capped === true && size === QUICK_TEST);
+    copyText.textContent = "Copy region name";
     show("result");
-    el("best").focus();
+    announce.textContent = `Done. Set your Steam download region to ${top.region.name}.`;
+    best.focus();
   } catch (error) {
+    resetBoard(REGIONS, "idle");
     el("error-text").textContent =
       error instanceof NoRegionsError
         ? "None of Steam's regions answered. Check your connection and try again."
         : "Couldn't reach Steam's server list. Try again in a minute.";
     show("error");
     el("error-text").focus();
-  } finally {
-    runButton.disabled = false;
-    runFullButton.disabled = false;
   }
 }
 
 async function copyBest(): Promise<void> {
-  const best = el("best");
   try {
     await navigator.clipboard.writeText(best.textContent);
-    copyButton.textContent = "Region name copied";
+    copyText.textContent = "Region name copied";
   } catch {
     getSelection()?.selectAllChildren(best);
-    copyButton.textContent = "Couldn't copy. Name selected for you";
+    copyText.textContent = "Couldn't copy. Name selected for you";
   }
 }
 
@@ -170,4 +240,9 @@ for (const id of ["again", "retry"]) {
 for (const id of ["run-full", "again-full"]) {
   el(id).addEventListener("click", () => void run(FULL_TEST));
 }
-copyButton.addEventListener("click", () => void copyBest());
+el("copy").addEventListener("click", () => void copyBest());
+setUpThemeSwitch(el("theme"));
+const stage = el("stage");
+stage.style.setProperty("--min-chars", String(Math.min(...REGIONS.map((r) => lineChars(r.name)))));
+stage.style.setProperty("--min-len", String(Math.min(...REGIONS.map((r) => r.name.length))));
+resetBoard(REGIONS, "idle");

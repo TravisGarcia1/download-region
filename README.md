@@ -33,4 +33,11 @@ npm run lint && npm run typecheck && npm run format:check
 Netlify builds from `netlify.toml`. Security headers, including a strict Content-Security-Policy
 that only allows this site and `*.steamcontent.com`, are set there.
 
+## Fonts
+
+Archivo (Latin, weights 400 to 800, widths 100 to 125%) from Fontsource 5.3.1 is self-hosted in
+`src/fonts/` under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`), so the page loads nothing
+from other hosts. Icons are inline SVG from Lucide (ISC license). `public/world.svg` is drawn from
+Natural Earth land data (public domain) via the world-atlas package, in an Equal Earth projection.
+
 See `AGENTS.md` for how we write code here.
