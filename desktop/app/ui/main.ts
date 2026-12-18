@@ -172,7 +172,7 @@ function renderResults(view: View, now: Date): void {
   ui.next.textContent = nextCheck(view, now);
   if (!view.last) {
     ui.resultsTitle.textContent = "No check yet";
-    ui.resultsNote.textContent = "A check usually takes about a minute:";
+    ui.resultsNote.textContent = "A check usually takes 1 to 2 minutes:";
     ui.board.replaceChildren(...checkSteps.map(step));
     ui.board.removeAttribute("data-ranked");
     return;
