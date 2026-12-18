@@ -39,8 +39,8 @@ async function fetchRegion(region: Region): Promise<RegionServers | undefined> {
 }
 
 // A missing chunk looks exactly like a real one to the browser (opaque response, no size), so
-// confirm the known chunks still exist before the page trusts their sizes.
-async function chunksAvailable(host: string): Promise<boolean> {
+// every host has to show it holds the known chunks before the page times downloads from it.
+async function holdsChunks(host: string): Promise<boolean> {
   const checks = await Promise.allSettled(
     CHUNKS.map(async (chunk) => {
       const res = await fetch(`https://${host}${chunk.path}`, {
@@ -53,17 +53,25 @@ async function chunksAvailable(host: string): Promise<boolean> {
   return checks.every((c) => c.status === "fulfilled" && c.value);
 }
 
+async function keepCheckedHosts(region: RegionServers): Promise<RegionServers> {
+  const checked = await Promise.all(region.hosts.map(holdsChunks));
+  return { ...region, hosts: region.hosts.filter((_, i) => checked[i]) };
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (new URL(req.url).search) return new Response("Not found", { status: 404 });
   const settled = await Promise.allSettled(REGIONS.map(fetchRegion));
   const regions = settled.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
-  const probeHost = regions[0]?.hosts[0];
-  if (!probeHost) {
+  if (regions.length === 0) {
     return Response.json({ error: "Steam's server list is unavailable" }, { status: 502 });
   }
-  const chunksOk = await chunksAvailable(probeHost);
+  const testable = (await Promise.all(regions.map(keepCheckedHosts))).filter(
+    (r) => r.hosts.length > 0,
+  );
+  // If no host shows the chunks, the page ranks every region by response time alone.
+  const chunksOk = testable.length > 0;
   return Response.json(
-    { regions, chunksOk },
+    { regions: chunksOk ? testable : regions, chunksOk },
     {
       headers: {
         "Cache-Control": "public, max-age=60",
