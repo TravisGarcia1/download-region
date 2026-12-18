@@ -7,12 +7,16 @@ export interface Region {
   name: string;
 }
 
-// Steam's Download Region menu lists many more names, but as of 2026-12-17 only these
-// cell ids have their own SteamCache servers. Madrid (40) is left out because Steam
-// currently answers it with Paris servers.
+// Steam's Download Region menu lists many more names, but as of 2026-12-18 only these cell ids
+// have SteamCache servers of their own. Madrid (40) is left out because Steam answers it with
+// Paris or Frankfurt servers. Steam lists the Minneapolis (76) and United Arab Emirates (127)
+// servers only to some networks; asked from elsewhere, those cells get other regions' servers.
+// Names match Steam's menu.
 export const REGIONS: readonly Region[] = steam.regions;
 
-export const STEAM_HOST = /^cache\d{1,3}-[a-z]{3}\d\.steamcontent\.com$/;
+// Steam names its own caches like cache4-ord1. Caches hosted at an internet exchange, like
+// cache1-msp-mice, carry the exchange's name instead of a number.
+export const STEAM_HOST = /^cache\d{1,3}-[a-z]{3}(\d|-[a-z]{2,10})\.steamcontent\.com$/;
 
 export interface RegionServers {
   cell: number;
