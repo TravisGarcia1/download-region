@@ -1,11 +1,13 @@
 use std::time::Duration;
 
 use reqwest::Client;
+use serde::Serialize;
 use tokio::task::JoinSet;
 
 use crate::catalog::{catalog, region_label};
 use crate::directory;
-use crate::measure::{self, Budget, Speed};
+use crate::measure::{self, Budget, SHORT, Speed};
+use crate::policy::SPEED_TIE;
 
 const HOSTS_PER_REGION: usize = 4;
 
@@ -15,17 +17,26 @@ pub struct RegionResult {
     pub name: String,
     pub hosts: Vec<String>,
     pub ping: Option<Duration>,
+    pub short: Option<Speed>,
     pub speed: Option<Speed>,
 }
 
-// Pings every region, then downloads from the closest few plus the one Steam uses now, so a
-// switch is always judged against a fresh reading of the current region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Round {
+    Short,
+    Full,
+}
+
+// Pings every region and gives each a short download, then runs the full test on the fastest
+// few plus the one Steam uses now, so a switch is always judged against a fresh reading of the
+// current region.
 pub async fn survey(
     client: &Client,
     current: Option<u32>,
     budget: Budget,
     speed_tests: usize,
-    mut on_speed: impl FnMut(&RegionResult, usize, usize),
+    mut on_speed: impl FnMut(&RegionResult, Round, usize, usize),
 ) -> Vec<RegionResult> {
     let mut cells: Vec<(u32, String)> = catalog()
         .regions
@@ -36,10 +47,46 @@ pub async fn survey(
         cells.push((cell, region_label(cell)));
     }
     let mut results = locate(client, cells).await;
-    let mut order: Vec<usize> = (0..results.len())
+    let mut answered: Vec<usize> = (0..results.len())
         .filter(|&i| results[i].ping.is_some())
         .collect();
-    order.sort_by_key(|&i| results[i].ping);
+    answered.sort_by_key(|&i| results[i].ping);
+    let total = answered.len();
+    for (done, &i) in answered.iter().enumerate() {
+        let result = &mut results[i];
+        result.short = measure::speed(client, &result.hosts, SHORT).await;
+        on_speed(result, Round::Short, done + 1, total);
+    }
+    let order = full_test_order(&results, answered, current, speed_tests);
+    let total = order.len();
+    for (done, i) in order.into_iter().enumerate() {
+        let result = &mut results[i];
+        result.speed = measure::speed(client, &result.hosts, budget).await;
+        on_speed(result, Round::Full, done + 1, total);
+    }
+    results
+}
+
+// On a line every region can fill, short downloads all read about the same and the top few
+// would be down to chance. Near-equal ones go to the quicker answer, as in the final ranking.
+// `answered` comes in ping order.
+fn full_test_order(
+    results: &[RegionResult],
+    answered: Vec<usize>,
+    current: Option<u32>,
+    speed_tests: usize,
+) -> Vec<usize> {
+    let short_mbps = |i: usize| results[i].short.map_or(0.0, |s| s.mbps);
+    let sampled: Vec<usize> = answered
+        .into_iter()
+        .filter(|&i| results[i].short.is_some())
+        .collect();
+    let top = sampled.iter().map(|&i| short_mbps(i)).fold(0.0, f64::max);
+    let (mut order, mut slower): (Vec<usize>, Vec<usize>) = sampled
+        .into_iter()
+        .partition(|&i| short_mbps(i) >= top * SPEED_TIE);
+    slower.sort_by(|&a, &b| short_mbps(b).total_cmp(&short_mbps(a)));
+    order.extend(slower);
     order.truncate(speed_tests);
     if let Some(i) = results
         .iter()
@@ -48,13 +95,7 @@ pub async fn survey(
     {
         order.insert(0, i);
     }
-    let total = order.len();
-    for (done, i) in order.into_iter().enumerate() {
-        let result = &mut results[i];
-        result.speed = measure::speed(client, &result.hosts, budget).await;
-        on_speed(result, done + 1, total);
-    }
-    results
+    order
 }
 
 async fn locate(client: &Client, cells: Vec<(u32, String)>) -> Vec<RegionResult> {
@@ -78,6 +119,7 @@ async fn locate(client: &Client, cells: Vec<(u32, String)>) -> Vec<RegionResult>
                 name,
                 hosts,
                 ping,
+                short: None,
                 speed: None,
             }
         });
@@ -90,4 +132,84 @@ async fn locate(client: &Client, cells: Vec<(u32, String)>) -> Vec<RegionResult>
     }
     results.sort_by_key(|r| r.cell);
     results
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn region(cell: u32, ping_ms: Option<u64>, short_mbps: Option<f64>) -> RegionResult {
+        RegionResult {
+            cell,
+            name: format!("cell {cell}"),
+            hosts: Vec::new(),
+            ping: ping_ms.map(Duration::from_millis),
+            short: short_mbps.map(|mbps| Speed {
+                mbps,
+                capped: false,
+            }),
+            speed: None,
+        }
+    }
+
+    fn cells(results: &[RegionResult], order: &[usize]) -> Vec<u32> {
+        order.iter().map(|&i| results[i].cell).collect()
+    }
+
+    #[test]
+    fn full_test_goes_to_the_fastest_short_downloads() {
+        let results = vec![
+            region(1, Some(10), Some(40.0)),
+            region(2, Some(90), Some(120.0)),
+            region(3, Some(30), Some(80.0)),
+            region(4, Some(20), Some(60.0)),
+        ];
+        let order = full_test_order(&results, vec![0, 3, 2, 1], None, 3);
+        assert_eq!(cells(&results, &order), vec![2, 3, 4]);
+    }
+
+    #[test]
+    fn near_equal_short_downloads_go_to_the_quicker_answer() {
+        let results = vec![
+            region(1, Some(12), Some(48.0)),
+            region(2, Some(30), Some(47.0)),
+            region(3, Some(55), Some(50.0)),
+            region(4, Some(120), Some(52.0)),
+            region(5, Some(160), Some(51.0)),
+        ];
+        let order = full_test_order(&results, vec![0, 1, 2, 3, 4], None, 3);
+        assert_eq!(cells(&results, &order), vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn equal_short_downloads_keep_the_quicker_answer_first() {
+        let results = vec![
+            region(1, Some(50), Some(100.0)),
+            region(2, Some(10), Some(100.0)),
+        ];
+        let order = full_test_order(&results, vec![1, 0], None, 1);
+        assert_eq!(cells(&results, &order), vec![2]);
+    }
+
+    #[test]
+    fn current_region_always_gets_the_full_test() {
+        let results = vec![
+            region(1, Some(10), Some(200.0)),
+            region(2, Some(20), Some(150.0)),
+            region(3, Some(30), Some(20.0)),
+        ];
+        let order = full_test_order(&results, vec![0, 1, 2], Some(3), 2);
+        assert_eq!(cells(&results, &order), vec![3, 1, 2]);
+    }
+
+    #[test]
+    fn regions_without_a_short_download_are_left_out() {
+        let results = vec![
+            region(1, Some(10), None),
+            region(2, None, None),
+            region(3, Some(30), Some(20.0)),
+        ];
+        let order = full_test_order(&results, vec![0, 2], None, 3);
+        assert_eq!(cells(&results, &order), vec![3]);
+    }
 }

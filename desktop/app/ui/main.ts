@@ -109,7 +109,7 @@ function renderSettings(view: View): void {
   ui.whenFaster.value = settings.whenFaster;
   ui.heavier.checked = settings.heavierTest;
   ui.startup.checked = settings.startWithWindows;
-  const megabytes = settings.heavierTest ? "600" : "200";
+  const megabytes = settings.heavierTest ? "840" : "440";
   ui.dataNote.textContent = `Each check downloads up to ${megabytes}\u00a0MB. Automatic checks wait while Steam downloads or a game runs.`;
   const original = view.original;
   ui.original.hidden = original === null;
@@ -158,14 +158,11 @@ function renderResults(view: View, now: Date): void {
   ui.check.textContent = checking ? "Checking" : "Check now";
   ui.progress.toggleAttribute("data-idle", !checking);
   if (checking) {
-    const share = activity.total === 0 ? 0.1 : 0.1 + (0.9 * activity.done) / activity.total;
+    const share = checkShare(activity);
     ui.bar.style.width = `${Math.round(share * 100).toString()}%`;
     ui.progress.setAttribute("aria-valuenow", Math.round(share * 100).toString());
     ui.resultsTitle.textContent = "Checking regions";
-    ui.resultsNote.textContent =
-      activity.total === 0
-        ? "Finding the closest regions."
-        : `Tested ${activity.done.toString()} of ${activity.total.toString()} regions.`;
+    ui.resultsNote.textContent = checkNote(activity);
     board(activity.rows, view.current?.cell, false);
     ui.next.textContent = "";
     return;
@@ -175,7 +172,7 @@ function renderResults(view: View, now: Date): void {
   ui.next.textContent = nextCheck(view, now);
   if (!view.last) {
     ui.resultsTitle.textContent = "No check yet";
-    ui.resultsNote.textContent = "A check usually takes under a minute:";
+    ui.resultsNote.textContent = "A check usually takes 1 to 2 minutes:";
     ui.board.replaceChildren(...checkSteps.map(step));
     ui.board.removeAttribute("data-ranked");
     return;
@@ -185,9 +182,23 @@ function renderResults(view: View, now: Date): void {
   board(view.last.rows, view.last.current ?? undefined, true);
 }
 
+type Checking = Extract<View["activity"], { kind: "checking" }>;
+
+// The short downloads from every region take about twice as long as the few full tests.
+function checkShare({ round, done, total }: Checking): number {
+  if (total === 0) return round === "short" ? 0.1 : 0.7;
+  return round === "short" ? 0.1 + (0.6 * done) / total : 0.7 + (0.3 * done) / total;
+}
+
+function checkNote({ round, done, total }: Checking): string {
+  if (total === 0) return "Timing every region.";
+  const count = `${done.toString()} of ${total.toString()} regions`;
+  return round === "short" ? `Short download from ${count}.` : `Full test on ${count}.`;
+}
+
 const checkSteps = [
-  "Finds the closest Steam regions by ping.",
-  "Downloads test files from them and from the region Steam uses now.",
+  "Downloads a little from every Steam region.",
+  "Runs a longer test on the 3 fastest and on the region Steam uses now.",
   "Ranks them by download speed.",
 ];
 
