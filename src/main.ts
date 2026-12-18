@@ -8,8 +8,21 @@ import {
   type BoardRow,
 } from "./board";
 import { drawMap } from "./map";
-import { FULL_TEST, QUICK_TEST, downloadSpeed, pingAll, type TestSize } from "./measure";
-import { rankByPing, rankRegions, sameSpeedAsTop, type RegionResult } from "./rank";
+import {
+  FULL_TEST,
+  QUICK_TEST,
+  SHORT_TEST,
+  downloadSpeed,
+  pingAll,
+  type TestSize,
+} from "./measure";
+import {
+  rankByPing,
+  rankByShortSpeed,
+  rankRegions,
+  sameSpeedAsTop,
+  type RegionResult,
+} from "./rank";
 import { REGIONS, SPEED_REGIONS, type Region } from "./regions";
 import { setUpThemeSwitch } from "./theme";
 import { setUpSimpleSwitch } from "./view";
@@ -18,7 +31,7 @@ type View = "idle" | "running" | "result" | "error";
 
 class NoRegionsError extends Error {}
 
-const PING_SHARE = 0.3;
+const PING_SHARE = 0.1;
 
 function el(id: string): HTMLElement {
   const found = document.getElementById(id);
@@ -55,6 +68,7 @@ const readout = el("readout");
 const readoutLabel = el("readout-label");
 const announce = el("announce");
 const rankNote = el("rank-note");
+const restTitle = el("rest-title");
 const restNote = el("rest-note");
 const list = el("list");
 const rest = el("rest");
@@ -100,11 +114,9 @@ function resetBoard(regions: readonly Region[], state: BoardRow["state"]): void 
       { cell: r.cell, name: r.name, state, pingMs: undefined, mbps: undefined },
     ]),
   );
-  rankNote.textContent = "The 3 quickest regions download real Steam game data here.";
-  restNote.textContent =
-    state === "idle"
-      ? "Every Steam region is timed from your connection."
-      : "Timing every Steam region from your connection.";
+  rankNote.textContent = "The 3 fastest get a full download test here.";
+  restTitle.textContent = "Short download";
+  restNote.textContent = "Every Steam region downloads a little real game data first.";
   drawLive();
 }
 
@@ -129,6 +141,7 @@ function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean): void {
     pingMs: r.pingMs,
     mbps: r.mbps,
     capped: r.capped,
+    shortMbps: r.shortMbps,
     rank: r.pingMs === undefined ? undefined : i + 1,
   }));
   renderDownloaded(
@@ -145,7 +158,16 @@ function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean): void {
   rankNote.textContent = chunksOk
     ? downloadedNote(sameSpeedAsTop(ranked).length)
     : "Steam's test files are unavailable right now, so regions are ranked by response time only.";
-  restNote.textContent = "Quickest first. On the map, stronger dots answered quicker.";
+  const sampled = ranked.some((r) => r.shortMbps !== undefined);
+  restTitle.textContent = sampled ? "Short download" : "Response time only";
+  restNote.textContent = sampled
+    ? "Fastest first. A short download can read lower than the full test."
+    : "Quickest first. On the map, stronger dots answered quicker.";
+}
+
+// Shares of the bar follow each round's time limit, so the bar moves at an even pace.
+function downloadProgress(done: number, total: number): number {
+  return total === 0 ? 1 : PING_SHARE + (done / total) * (1 - PING_SHARE);
 }
 
 async function measure(size: TestSize): Promise<RegionResult[]> {
@@ -159,16 +181,38 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
     setProgress("Checking response time", (done / regions.length) * PING_SHARE);
     setReadout(String(done), `of ${String(regions.length)} regions timed`);
   });
-  const candidates = rankByPing(pinged)
-    .filter((r) => r.pingMs !== undefined)
-    .slice(0, chunksOk ? SPEED_REGIONS : 0);
+  const sampled = chunksOk ? rankByPing(pinged).filter((r) => r.pingMs !== undefined) : [];
+  const fullCount = Math.min(SPEED_REGIONS, sampled.length);
+  const totalMs = sampled.length * SHORT_TEST.maxMs + fullCount * size.maxMs;
+  let doneMs = 0;
+  if (sampled.length > 0) {
+    announce.textContent = `Downloading a little from ${String(sampled.length)} regions.`;
+  }
+  for (const [i, r] of sampled.entries()) {
+    setProgress("Downloading from every region", downloadProgress(doneMs, totalMs));
+    setReadout(
+      "0",
+      `Mbps from ${r.region.name}, region ${String(i + 1)} of ${String(sampled.length)}`,
+    );
+    updateRow(r.region.cell, { state: "sampling" });
+    const speed = await downloadSpeed(
+      r.region,
+      (mbps) => {
+        readout.textContent = String(mbps);
+      },
+      SHORT_TEST,
+    );
+    r.shortMbps = speed?.mbps;
+    updateRow(r.region.cell, { state: "done", shortMbps: r.shortMbps });
+    doneMs += SHORT_TEST.maxMs;
+  }
+  const candidates = rankByShortSpeed(sampled)
+    .filter((r) => r.shortMbps !== undefined)
+    .slice(0, SPEED_REGIONS);
   for (const [i, r] of candidates.entries()) {
     const step = `${String(i + 1)} of ${String(candidates.length)}`;
-    setProgress(
-      "Measuring download speed",
-      PING_SHARE + (i / candidates.length) * (1 - PING_SHARE),
-    );
-    setReadout("0", `Mbps from ${r.region.name}, region ${step}`);
+    setProgress("Measuring download speed", downloadProgress(doneMs, totalMs));
+    setReadout("0", `Mbps from ${r.region.name}, full test ${step}`);
     announce.textContent = `Measuring download speed from ${r.region.name}, region ${step}.`;
     updateRow(r.region.cell, { state: "downloading" });
     const speed = await downloadSpeed(
@@ -181,6 +225,7 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
     r.mbps = speed?.mbps;
     r.capped = speed?.capped === true;
     updateRow(r.region.cell, { state: "done", mbps: r.mbps, capped: r.capped });
+    doneMs += size.maxMs;
   }
   setProgress("Done", 1);
   const ranked = rankRegions(pinged);
