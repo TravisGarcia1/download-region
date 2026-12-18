@@ -35,35 +35,61 @@ async function fetchRegion(region: Region): Promise<RegionServers | undefined> {
   const res = await fetch(DIRECTORY + String(region.cell), { signal: AbortSignal.timeout(5000) });
   if (!res.ok) return undefined;
   const parsed = directorySchema.safeParse(await res.json());
-  return parsed.success ? pickServers(region, parsed.data) : undefined;
+  const picked = parsed.success ? pickServers(region, parsed.data) : undefined;
+  if (!picked) console.warn(`Steam listed no servers of its own for cell ${String(region.cell)}`);
+  return picked;
 }
 
-// A missing chunk looks exactly like a real one to the browser (opaque response, no size), so
-// confirm the known chunks still exist before the page trusts their sizes.
-async function chunksAvailable(host: string): Promise<boolean> {
-  const checks = await Promise.allSettled(
+type Check = "holds chunks" | "wrong answer" | "no answer";
+
+// A missing chunk looks exactly like a real one to the browser (opaque response, no size), so a
+// host that answers with a wrong status or size can't be timed. A timeout or network error from
+// Netlify's server says nothing about what the visitor gets, so that host stays.
+async function checkHost(host: string): Promise<Check> {
+  const answers = await Promise.allSettled(
     CHUNKS.map(async (chunk) => {
       const res = await fetch(`https://${host}${chunk.path}`, {
         method: "HEAD",
         signal: AbortSignal.timeout(5000),
       });
-      return res.ok && res.headers.get("content-length") === String(chunk.bytes);
+      const length = res.headers.get("content-length");
+      return res.ok && length === String(chunk.bytes)
+        ? ""
+        : `${String(res.status)} ${String(length)}`;
     }),
   );
-  return checks.every((c) => c.status === "fulfilled" && c.value);
+  const wrong = answers.flatMap((a) => (a.status === "fulfilled" && a.value ? [a.value] : []));
+  const errors = answers.flatMap((a) => (a.status === "rejected" ? [String(a.reason)] : []));
+  if (wrong.length > 0) {
+    console.warn(`${host} left out, wrong chunk answer: ${wrong.join(", ")}`);
+    return "wrong answer";
+  }
+  if (errors.length > 0) {
+    console.warn(`${host} kept unchecked: ${errors.join(", ")}`);
+    return "no answer";
+  }
+  return "holds chunks";
+}
+
+async function checkRegion(region: RegionServers) {
+  const checks = await Promise.all(region.hosts.map(checkHost));
+  const hosts = region.hosts.filter((_, i) => checks[i] !== "wrong answer");
+  return { region: { ...region, hosts }, checks };
 }
 
 export default async function handler(req: Request): Promise<Response> {
   if (new URL(req.url).search) return new Response("Not found", { status: 404 });
   const settled = await Promise.allSettled(REGIONS.map(fetchRegion));
   const regions = settled.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
-  const probeHost = regions[0]?.hosts[0];
-  if (!probeHost) {
+  if (regions.length === 0) {
     return Response.json({ error: "Steam's server list is unavailable" }, { status: 502 });
   }
-  const chunksOk = await chunksAvailable(probeHost);
+  const checked = await Promise.all(regions.map(checkRegion));
+  // Unless some host shows the chunks, the page ranks every region by response time alone.
+  const chunksOk = checked.some((c) => c.checks.includes("holds chunks"));
+  const testable = checked.flatMap((c) => (c.region.hosts.length > 0 ? [c.region] : []));
   return Response.json(
-    { regions, chunksOk },
+    { regions: chunksOk ? testable : regions, chunksOk },
     {
       headers: {
         "Cache-Control": "public, max-age=60",
