@@ -23,6 +23,13 @@ pub const HEAVY: Budget = Budget {
     bytes: 150_000_000,
     max: Duration::from_secs(10),
 };
+// The website's short download, which every region gets first to pick the ones for the full
+// test. It ends inside ramp-up on a fast line, so it reads low, but it ranked regions in the
+// same order as the quick test.
+pub const SHORT: Budget = Budget {
+    bytes: 10_000_000,
+    max: Duration::from_secs(2),
+};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Speed {

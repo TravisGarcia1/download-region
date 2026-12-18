@@ -105,6 +105,7 @@ mod tests {
             name: format!("cell {cell}"),
             hosts: Vec::new(),
             ping: Some(Duration::from_millis(ping_ms)),
+            short: None,
             speed: mbps.map(|mbps| Speed {
                 mbps,
                 capped: false,

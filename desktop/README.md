@@ -59,11 +59,14 @@ None of this is documented by Valve, so a Steam update could change it.
 1. It asks Steam's public server directory, from your connection, which servers each region would
    use. Steam's client starts with the highest-priority servers in that list, and so does the
    test, up to 4 per region. That includes in-ISP caches that only your connection is offered.
-2. It pings every region, then downloads real public game chunks from the 3 closest regions and
-   from the one Steam uses now. Each region gets up to 50 MB or 6 seconds (150 MB or 10 seconds
-   with `--heavy`), over 4 to 32 connections, and the first second of ramp-up is left out.
-3. Speeds within 15% of the top count as a tie and go to the closer region.
-4. It recommends a switch only when another region is at least 25% faster than the current one in
+2. It pings every region and gives each one that answers a short download of real public game
+   chunks: up to 10 MB or 2 seconds. On a fast line that reads low, but it ranks regions in the
+   same order as a longer test.
+3. The 3 regions with the fastest short download, and the one Steam uses now, get the full test:
+   up to 50 MB or 6 seconds (150 MB or 10 seconds with `--heavy`), over 4 to 32 connections, with
+   the first second of ramp-up left out.
+4. Speeds within 15% of the top count as a tie and go to the closer region.
+5. It recommends a switch only when another region is at least 25% faster than the current one in
    the same run. While Steam is closed the app may switch on its own. While Steam is open it asks
    first, because switching restarts Steam. It never interrupts a running game.
 
@@ -82,12 +85,14 @@ How it changes the setting:
 
 ## Limits
 
-- Far regions are only pinged in a normal run. Their download speed is not measured.
+- Only the full test decides a switch. A region outside the fastest 3 short downloads gets no
+  full test in that run.
 - A test while Steam is downloading may read lower than each region's full speed.
 - Steam spreads one download over many servers at once. The test measures the servers Steam tries
   first for each region, not Steam's exact mix.
 - Back-to-back runs on one line differ by up to about 25%, which is why a switch needs a 25% gain.
-- Each run downloads up to about 200 MB (600 MB with `--heavy` or the heavier-test setting).
+- Each run downloads up to about 440 MB (840 MB with `--heavy` or the heavier-test setting): 24
+  regions at up to 10 MB, plus 4 full tests.
 - Windows only.
 
 ## Try it
@@ -99,7 +104,7 @@ the Desktop workflow run). They are unsigned, so Windows may warn before running
 
 ```text
 download-region status          Steam's region setting, what Steam is doing, speeds it logged
-download-region test [--heavy]  Measure the closest regions and the one Steam uses now
+download-region test [--heavy]  Measure every region and the one Steam uses now
 download-region set <cell>      Switch region; asks before restarting Steam
 download-region restore         Restore the region you had before the first switch
 download-region regions         List regions and their cell numbers

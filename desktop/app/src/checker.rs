@@ -5,7 +5,7 @@ use downloadregion_engine::config::{self, Change};
 use downloadregion_engine::measure::{HEAVY, QUICK};
 use downloadregion_engine::policy::{self, Action, SteamState};
 use downloadregion_engine::steam::{self, Install};
-use downloadregion_engine::survey::{RegionResult, survey};
+use downloadregion_engine::survey::{RegionResult, Round, survey};
 use downloadregion_engine::{content_log, http_client};
 use tauri::async_runtime::spawn_blocking;
 use tauri::{AppHandle, Emitter, Manager};
@@ -131,6 +131,7 @@ pub async fn watch(app: AppHandle) {
 async fn check(app: &AppHandle, manual: bool) {
     let core = core_of(app);
     let checking = Activity::Checking {
+        round: Round::Short,
         done: 0,
         total: 0,
         rows: Vec::new(),
@@ -189,16 +190,20 @@ async fn measure(app: &AppHandle, current: Option<u32>) -> Vec<RegionResult> {
         current,
         budget,
         SPEED_TESTS,
-        |result, done, total| {
+        |result, round, done, total| {
             if let Activity::Checking {
+                round: r,
                 done: d,
                 total: t,
                 rows,
             } = &mut core.lock().activity
             {
+                *r = round;
                 *d = done;
                 *t = total;
-                rows.push(Row::from_result(result));
+                if round == Round::Full {
+                    rows.push(Row::from_result(result));
+                }
             }
             publish(app);
         },
