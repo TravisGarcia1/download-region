@@ -22,14 +22,28 @@ function reserveListRows(): Plugin {
   };
 }
 
+function listRegions(): Plugin {
+  const list = '<ul id="region-list" class="regions"></ul>';
+  const items = REGIONS.map((r) => `<li>${r.name}</li>`).join("");
+  return {
+    name: "list-regions",
+    transformIndexHtml(html, { path }) {
+      if (path !== "/best-steam-download-region/index.html") return html;
+      if (!html.includes(list)) throw new Error(`the region page no longer has ${list}`);
+      return html.replace(list, list.replace("></ul>", `>${items}</ul>`));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [tailwindcss(), reserveListRows()],
+  plugins: [tailwindcss(), reserveListRows(), listRegions()],
   appType: "mpa",
   input: [
     "index.html",
     "privacy/index.html",
     "terms/index.html",
     "slow-steam-downloads/index.html",
+    "best-steam-download-region/index.html",
     "app/index.html",
   ],
   build: { target: "es2022" },

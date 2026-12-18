@@ -374,6 +374,10 @@ main {
   @apply gap-8;
 }
 
+.faq a {
+  @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+}
+
 .faq h3 {
   @apply mb-1.5 text-lg font-bold text-balance text-ink;
 }
@@ -609,6 +613,14 @@ main {
 
   & li::marker {
     @apply text-slow;
+  }
+
+  & .regions {
+    @apply columns-2 gap-8;
+  }
+
+  & .regions li {
+    @apply mt-0 break-inside-avoid py-1;
   }
 
   & a:not(.btn-primary, .btn-quiet) {

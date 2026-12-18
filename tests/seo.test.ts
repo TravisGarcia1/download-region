@@ -34,10 +34,25 @@ describe("search and agent metadata", () => {
     const canonical = [
       "index.html",
       "slow-steam-downloads/index.html",
+      "best-steam-download-region/index.html",
       "app/index.html",
       "privacy/index.html",
       "terms/index.html",
     ].map((file) => /<link rel="canonical" href="([^"]+)"/.exec(read(file))?.[1]);
     expect(listed).toEqual(canonical);
+  });
+
+  it("gives each guide article data that parses and points at its own page", () => {
+    for (const file of [
+      "slow-steam-downloads/index.html",
+      "best-steam-download-region/index.html",
+    ]) {
+      const html = read(file);
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
+      const article = JSON.parse(json ?? "") as { url?: string; headline?: string };
+      expect(article.url).toBe(canonical);
+      expect(html).toContain(`<h1>${String(article.headline)}</h1>`);
+    }
   });
 });

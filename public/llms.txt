@@ -18,6 +18,7 @@
 
 - [Run the test](https://downloadregion.com/): the tool itself, with a short explanation of how it works
 - [Why is my Steam download slow?](https://downloadregion.com/slow-steam-downloads/): each thing that can limit a Steam download (drive, updates, Steam settings, VPNs, Wi-Fi, download region), how to spot it and what helps
+- [Which Steam download region is best?](https://downloadregion.com/best-steam-download-region/): why the closest region isn't always best, which regions have their own servers, and how to change the region on PC and Steam Deck
 - [Download Region for Windows](https://downloadregion.com/app/): the free Windows app, from the Microsoft Store or as an installer, that runs the same test every 12 hours and switches Steam to a region that tests at least 25% faster
 - [Privacy](https://downloadregion.com/privacy/): what the site, its host, Steam's servers and the Windows app see and keep
 - [Terms](https://downloadregion.com/terms/): data use, no speed promise, not affiliated with Valve
