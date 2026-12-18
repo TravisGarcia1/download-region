@@ -7,6 +7,7 @@ use tokio::task::JoinSet;
 use crate::catalog::{catalog, region_label};
 use crate::directory;
 use crate::measure::{self, Budget, SHORT, Speed};
+use crate::policy::SPEED_TIE;
 
 const HOSTS_PER_REGION: usize = 4;
 
@@ -66,6 +67,9 @@ pub async fn survey(
     results
 }
 
+// On a line every region can fill, short downloads all read about the same and the top few
+// would be down to chance. Near-equal ones go to the quicker answer, as in the final ranking.
+// `answered` comes in ping order.
 fn full_test_order(
     results: &[RegionResult],
     answered: Vec<usize>,
@@ -73,11 +77,16 @@ fn full_test_order(
     speed_tests: usize,
 ) -> Vec<usize> {
     let short_mbps = |i: usize| results[i].short.map_or(0.0, |s| s.mbps);
-    let mut order: Vec<usize> = answered
+    let sampled: Vec<usize> = answered
         .into_iter()
         .filter(|&i| results[i].short.is_some())
         .collect();
-    order.sort_by(|&a, &b| short_mbps(b).total_cmp(&short_mbps(a)));
+    let top = sampled.iter().map(|&i| short_mbps(i)).fold(0.0, f64::max);
+    let (mut order, mut slower): (Vec<usize>, Vec<usize>) = sampled
+        .into_iter()
+        .partition(|&i| short_mbps(i) >= top * SPEED_TIE);
+    slower.sort_by(|&a, &b| short_mbps(b).total_cmp(&short_mbps(a)));
+    order.extend(slower);
     order.truncate(speed_tests);
     if let Some(i) = results
         .iter()
@@ -157,6 +166,19 @@ mod tests {
         ];
         let order = full_test_order(&results, vec![0, 3, 2, 1], None, 3);
         assert_eq!(cells(&results, &order), vec![2, 3, 4]);
+    }
+
+    #[test]
+    fn near_equal_short_downloads_go_to_the_quicker_answer() {
+        let results = vec![
+            region(1, Some(12), Some(48.0)),
+            region(2, Some(30), Some(47.0)),
+            region(3, Some(55), Some(50.0)),
+            region(4, Some(120), Some(52.0)),
+            region(5, Some(160), Some(51.0)),
+        ];
+        let order = full_test_order(&results, vec![0, 1, 2, 3, 4], None, 3);
+        assert_eq!(cells(&results, &order), vec![1, 2, 3]);
     }
 
     #[test]

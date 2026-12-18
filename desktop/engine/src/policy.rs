@@ -5,7 +5,7 @@ use crate::survey::RegionResult;
 
 // Back-to-back runs on one line differ by up to about 25% (measured for the website on
 // 2026-12-17), so speeds within 15% count as a tie and a switch needs a clear 25% gain.
-const SPEED_TIE: f64 = 0.85;
+pub const SPEED_TIE: f64 = 0.85;
 const SWITCH_GAIN: f64 = 1.25;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

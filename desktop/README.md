@@ -62,9 +62,10 @@ None of this is documented by Valve, so a Steam update could change it.
 2. It pings every region and gives each one that answers a short download of real public game
    chunks: up to 10 MB or 2 seconds. On a fast line that reads low, but it ranks regions in the
    same order as a longer test.
-3. The 3 regions with the fastest short download, and the one Steam uses now, get the full test:
-   up to 50 MB or 6 seconds (150 MB or 10 seconds with `--heavy`), over 4 to 32 connections, with
-   the first second of ramp-up left out.
+3. The 3 regions with the fastest short download, and the one Steam uses now, get the full test.
+   Short speeds within 15% of the fastest count as a tie and go to the closer region. The full
+   test takes up to 50 MB or 6 seconds (150 MB or 10 seconds with `--heavy`), over 4 to 32
+   connections, with the first second of ramp-up left out.
 4. Speeds within 15% of the top count as a tie and go to the closer region.
 5. It recommends a switch only when another region is at least 25% faster than the current one in
    the same run. While Steam is closed the app may switch on its own. While Steam is open it asks
