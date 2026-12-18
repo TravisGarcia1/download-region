@@ -24,7 +24,7 @@ The visitor runs the test, then opens Steam: Settings, Downloads, Download Regio
 
 ## Capabilities and Constraints
 
-- Pings every Steam download region (18 as of 2026-12-17), then downloads public Steam depot chunks from the quickest few and times them. A quick test (up to 50 MB per region) by default, plus an opt-in heavier test (up to 150 MB per region).
+- Pings every Steam download region (24 as of 2026-12-18), then downloads public Steam depot chunks from the quickest few and times them. A quick test (up to 50 MB per region) by default, plus an opt-in heavier test (up to 150 MB per region).
 - Speeds within 15% count as a tie and are ordered by response time, so the top pick can show a lower Mbps than the second row.
 - Steam can still switch servers during a download. Never claim "guaranteed" or "the fastest".
 - No login, no tracking, nothing stored about the visitor. Strict CSP: only self and *.steamcontent.com.

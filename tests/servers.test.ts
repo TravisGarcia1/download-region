@@ -45,6 +45,18 @@ describe("pickServers", () => {
     expect(picked?.hosts).toEqual(["cache1-ord1.steamcontent.com"]);
   });
 
+  it("keeps caches named after the internet exchange that hosts them", () => {
+    const minneapolis = { cell: 76, name: "US - Minneapolis" };
+    const picked = pickServers(
+      minneapolis,
+      directory([
+        server("cache1-msp-mice.steamcontent.com", 76, 70),
+        server("cache1-msp-mice.steamcontent.com.evil.example", 76, 1),
+      ]),
+    );
+    expect(picked?.hosts).toEqual(["cache1-msp-mice.steamcontent.com"]);
+  });
+
   it("returns nothing when the region has no servers of its own", () => {
     expect(
       pickServers(chicago, directory([server("cache1-par1.steamcontent.com", 14, 5)])),
@@ -54,11 +66,15 @@ describe("pickServers", () => {
 
 const request = (query = "") => new Request(`https://downloadregion.com/api/servers${query}`);
 
-function steam(chunkLength: (path: string) => string | null) {
+const letter = (n: number) => String.fromCharCode(97 + (Math.floor(n) % 26));
+const hostFor = (cell: number) =>
+  `cache1-${letter(cell / 676)}${letter(cell / 26)}${letter(cell)}1.steamcontent.com`;
+
+function steam(chunkLength: (path: string, host: string) => string | null) {
   return vi.fn((url: string, init?: RequestInit) => {
     const parsed = new URL(url);
     if (init?.method === "HEAD") {
-      const length = chunkLength(parsed.pathname);
+      const length = chunkLength(parsed.pathname, parsed.hostname);
       return Promise.resolve(
         new Response(null, {
           status: length === null ? 404 : 200,
@@ -67,9 +83,7 @@ function steam(chunkLength: (path: string) => string | null) {
       );
     }
     const cell = Number(parsed.searchParams.get("cell_id"));
-    return Promise.resolve(
-      Response.json(directory([server("cache1-abc1.steamcontent.com", cell, 50)])),
-    );
+    return Promise.resolve(Response.json(directory([server(hostFor(cell), cell, 50)])));
   });
 }
 
@@ -105,6 +119,22 @@ describe("handler", () => {
     expect(body.regions).toHaveLength(REGIONS.length);
     expect(body.chunksOk).toBe(true);
     expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("s-maxage=300");
+  });
+
+  it("leaves out regions whose servers lack the test chunks", async () => {
+    const [missing] = REGIONS;
+    if (!missing) throw new Error("no regions");
+    vi.stubGlobal(
+      "fetch",
+      steam((path, host) => (host === hostFor(missing.cell) ? null : realSize(path))),
+    );
+    const body = (await (await handler(request())).json()) as {
+      regions: { cell: number }[];
+      chunksOk: boolean;
+    };
+    expect(body.chunksOk).toBe(true);
+    expect(body.regions).toHaveLength(REGIONS.length - 1);
+    expect(body.regions.map((r) => r.cell)).not.toContain(missing.cell);
   });
 
   it("flags missing or resized test chunks", async () => {
