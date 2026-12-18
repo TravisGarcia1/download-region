@@ -100,6 +100,10 @@ main {
   @apply min-h-11 rounded-sm text-left text-[0.9375rem] font-medium underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
 }
 
+.tip-link {
+  @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+}
+
 .btn-quiet {
   @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[0.625rem] px-5 font-semibold whitespace-nowrap text-ink ring-[1.5px] ring-rule transition-colors duration-150 ring-inset hover:bg-track;
 }
