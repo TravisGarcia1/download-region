@@ -10,7 +10,7 @@ isn't the best: a busy region or a slow route through your internet provider can
 back. Steam's
 [support page on slow downloads](https://help.steampowered.com/en/faqs/view/5AC5-8056-E88F-F3FF)
 suggests trying nearby regions. This page does that for you, from your browser: it times every
-region, then downloads real game data from the quickest few and measures the speed.
+region, downloads a little real game data from each, then measures the speed of the fastest.
 
 Run it on the PC that runs Steam. It can't see your drive or your Steam settings, and a result is
 a snapshot of that moment. After you change the region in Steam (Settings, Downloads), restart
@@ -24,11 +24,13 @@ Steam: it switches when it starts. Odd result?
    answer for 5 minutes, and the function takes no input, so it can't be used as a proxy.
 2. The browser times a few tiny requests to one server in each region, from the visitor's own
    connection, and ranks regions by median response time.
-3. For the 3 fastest-answering regions, it downloads real public game-content chunks (known
-   sizes, listed in `shared/steam.json`), starting with 6 requests in flight and adding more, up
-   to 48, while chunks still finish quickly. It stops once the speed holds steady, or at 50 MB
-   or 6 seconds per region (the heavier test: 150 MB or 10 seconds). Speeds within 15% of the top
-   count as a tie, and the quickest-answering of those is recommended.
+3. Every region that answered gets a short download of real public game-content chunks (known
+   sizes, listed in `shared/steam.json`): up to 10 MB or 2 seconds. A download starts with 6
+   requests in flight and adds more, up to 48, while chunks still finish quickly.
+4. The 3 regions with the fastest short download get the full test, which stops once the speed
+   holds steady, or at 50 MB or 6 seconds per region (the heavier test: 150 MB or 10 seconds).
+   Speeds within 15% of the top count as a tie, and the quickest-answering of those is
+   recommended. The other regions are listed by their short download.
 
 Steam's servers send no CORS headers, so responses are opaque. The page can't read the bytes,
 but Resource Timing reports when each download finished, and chunk sizes are known in advance.
