@@ -92,14 +92,17 @@ const realSize = (path: string) => String(CHUNKS.find((c) => c.path === path)?.b
 describe("handler", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("answers 502 when Steam is unreachable", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect((await handler(request())).status).toBe(502);
   });
 
   it("ignores malformed Steam responses", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ nope: true })));
     expect((await handler(request())).status).toBe(502);
   });
@@ -124,6 +127,7 @@ describe("handler", () => {
   it("leaves out regions whose servers lack the test chunks", async () => {
     const [missing] = REGIONS;
     if (!missing) throw new Error("no regions");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal(
       "fetch",
       steam((path, host) => (host === hostFor(missing.cell) ? null : realSize(path))),
@@ -135,9 +139,13 @@ describe("handler", () => {
     expect(body.chunksOk).toBe(true);
     expect(body.regions).toHaveLength(REGIONS.length - 1);
     expect(body.regions.map((r) => r.cell)).not.toContain(missing.cell);
+    expect(warn).toHaveBeenCalledWith(
+      `${hostFor(missing.cell)} failed the chunk check: 404 null, 404 null`,
+    );
   });
 
   it("flags missing or resized test chunks", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal(
       "fetch",
       steam(() => null),

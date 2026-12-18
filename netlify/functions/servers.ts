@@ -35,27 +35,39 @@ async function fetchRegion(region: Region): Promise<RegionServers | undefined> {
   const res = await fetch(DIRECTORY + String(region.cell), { signal: AbortSignal.timeout(5000) });
   if (!res.ok) return undefined;
   const parsed = directorySchema.safeParse(await res.json());
-  return parsed.success ? pickServers(region, parsed.data) : undefined;
+  const picked = parsed.success ? pickServers(region, parsed.data) : undefined;
+  if (!picked) console.warn(`Steam listed no servers of its own for cell ${String(region.cell)}`);
+  return picked;
 }
 
 // A missing chunk looks exactly like a real one to the browser (opaque response, no size), so
 // every host has to show it holds the known chunks before the page times downloads from it.
-async function holdsChunks(host: string): Promise<boolean> {
+async function chunkProblems(host: string): Promise<string[]> {
   const checks = await Promise.allSettled(
     CHUNKS.map(async (chunk) => {
       const res = await fetch(`https://${host}${chunk.path}`, {
         method: "HEAD",
         signal: AbortSignal.timeout(5000),
       });
-      return res.ok && res.headers.get("content-length") === String(chunk.bytes);
+      const length = res.headers.get("content-length");
+      return res.ok && length === String(chunk.bytes)
+        ? ""
+        : `${String(res.status)} ${String(length)}`;
     }),
   );
-  return checks.every((c) => c.status === "fulfilled" && c.value);
+  return checks
+    .map((c) => (c.status === "fulfilled" ? c.value : String(c.reason)))
+    .filter((problem) => problem !== "");
 }
 
 async function keepCheckedHosts(region: RegionServers): Promise<RegionServers> {
-  const checked = await Promise.all(region.hosts.map(holdsChunks));
-  return { ...region, hosts: region.hosts.filter((_, i) => checked[i]) };
+  const checked = await Promise.all(
+    region.hosts.map(async (host) => ({ host, problems: await chunkProblems(host) })),
+  );
+  for (const { host, problems } of checked) {
+    if (problems.length > 0) console.warn(`${host} failed the chunk check: ${problems.join(", ")}`);
+  }
+  return { ...region, hosts: checked.filter((c) => c.problems.length === 0).map((c) => c.host) };
 }
 
 export default async function handler(req: Request): Promise<Response> {
