@@ -37,6 +37,16 @@ export function rankByShortSpeed(results: readonly RegionResult[]): RegionResult
   return [...sampled, ...byPing.filter((r) => r.shortMbps === undefined)];
 }
 
+// On a line every region can fill, short downloads all read about the same and the top few
+// would be down to chance. Near-equal ones go to the quicker answer, as in the final ranking.
+export function pickForFullTest(results: readonly RegionResult[], count: number): RegionResult[] {
+  const sampled = rankByPing(results).filter((r) => r.shortMbps !== undefined);
+  const top = Math.max(0, ...sampled.map((r) => r.shortMbps ?? 0));
+  const near = sampled.filter((r) => (r.shortMbps ?? 0) >= top * SPEED_TIE);
+  const rest = rankByShortSpeed(sampled.filter((r) => !near.includes(r)));
+  return [...near, ...rest].slice(0, count);
+}
+
 export function sameSpeedAsTop(results: readonly RegionResult[]): RegionResult[] {
   const measured = rankByPing(results).filter((r) => r.mbps !== undefined);
   const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));

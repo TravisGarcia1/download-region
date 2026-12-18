@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   median,
+  pickForFullTest,
   rankByPing,
   rankByShortSpeed,
   rankRegions,
@@ -78,6 +79,36 @@ describe("rankByShortSpeed", () => {
       "no download",
       "silent",
     ]);
+  });
+});
+
+describe("pickForFullTest", () => {
+  it("picks the quickest to answer when every short download reads about the same", () => {
+    const picked = pickForFullTest(
+      [
+        sampled("Warsaw", 120, 52),
+        sampled("Chicago", 12, 48),
+        sampled("Tokyo", 160, 51),
+        sampled("Dallas", 30, 47),
+        sampled("Seattle", 55, 50),
+        result("silent", undefined),
+      ],
+      3,
+    );
+    expect(picked.map((r) => r.region.name)).toEqual(["Chicago", "Dallas", "Seattle"]);
+  });
+
+  it("picks a farther region when its short download is clearly faster", () => {
+    const picked = pickForFullTest(
+      [sampled("near", 10, 40), sampled("far", 90, 120), sampled("middle", 40, 80)],
+      2,
+    );
+    expect(picked.map((r) => r.region.name)).toEqual(["far", "middle"]);
+  });
+
+  it("leaves out regions without a short download", () => {
+    const picked = pickForFullTest([result("no download", 5), sampled("sampled", 50, 30)], 3);
+    expect(picked.map((r) => r.region.name)).toEqual(["sampled"]);
   });
 });
 

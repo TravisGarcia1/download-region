@@ -17,8 +17,8 @@ import {
   type TestSize,
 } from "./measure";
 import {
+  pickForFullTest,
   rankByPing,
-  rankByShortSpeed,
   rankRegions,
   sameSpeedAsTop,
   type RegionResult,
@@ -206,9 +206,7 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
     updateRow(r.region.cell, { state: "done", shortMbps: r.shortMbps });
     doneMs += SHORT_TEST.maxMs;
   }
-  const candidates = rankByShortSpeed(sampled)
-    .filter((r) => r.shortMbps !== undefined)
-    .slice(0, SPEED_REGIONS);
+  const candidates = pickForFullTest(sampled, SPEED_REGIONS);
   for (const [i, r] of candidates.entries()) {
     const step = `${String(i + 1)} of ${String(candidates.length)}`;
     setProgress("Measuring download speed", downloadProgress(doneMs, totalMs));
