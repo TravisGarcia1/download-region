@@ -140,8 +140,53 @@ describe("handler", () => {
     expect(body.regions).toHaveLength(REGIONS.length - 1);
     expect(body.regions.map((r) => r.cell)).not.toContain(missing.cell);
     expect(warn).toHaveBeenCalledWith(
-      `${hostFor(missing.cell)} failed the chunk check: 404 null, 404 null`,
+      `${hostFor(missing.cell)} left out, wrong chunk answer: 404 null, 404 null`,
     );
+  });
+
+  it("keeps a host that doesn't answer in time, since the visitor may still reach it", async () => {
+    const [slow] = REGIONS;
+    if (!slow) throw new Error("no regions");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = steam(realSize);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        init?.method === "HEAD" && new URL(url).hostname === hostFor(slow.cell)
+          ? Promise.reject(
+              new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+            )
+          : answers(url, init),
+      ),
+    );
+    const body = (await (await handler(request())).json()) as {
+      regions: { cell: number }[];
+      chunksOk: boolean;
+    };
+    expect(body.chunksOk).toBe(true);
+    expect(body.regions).toHaveLength(REGIONS.length);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(`${hostFor(slow.cell)} kept unchecked`),
+    );
+  });
+
+  it("ranks by response time alone when no host can be checked", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = steam(realSize);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        init?.method === "HEAD"
+          ? Promise.reject(new TypeError("fetch failed"))
+          : answers(url, init),
+      ),
+    );
+    const body = (await (await handler(request())).json()) as {
+      regions: unknown[];
+      chunksOk: boolean;
+    };
+    expect(body.chunksOk).toBe(false);
+    expect(body.regions).toHaveLength(REGIONS.length);
   });
 
   it("flags missing or resized test chunks", async () => {
