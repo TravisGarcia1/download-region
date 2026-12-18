@@ -4,6 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use downloadregion_engine::catalog::region_label as label;
 use downloadregion_engine::policy::SteamState;
+use downloadregion_engine::survey::Round;
 use serde::Serialize;
 use tokio::sync::Notify;
 
@@ -55,6 +56,7 @@ pub enum Steam {
 pub enum Activity {
     Idle,
     Checking {
+        round: Round,
         done: usize,
         total: usize,
         rows: Vec<Row>,

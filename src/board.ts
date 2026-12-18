@@ -1,9 +1,10 @@
 export interface BoardRow {
   cell: number;
   name: string;
-  state: "idle" | "waiting" | "downloading" | "done";
+  state: "idle" | "waiting" | "sampling" | "downloading" | "done";
   pingMs: number | undefined;
   mbps: number | undefined;
+  shortMbps?: number | undefined;
   capped?: boolean | undefined;
   rank?: number | undefined;
 }
@@ -53,10 +54,15 @@ export function renderDownloaded(list: HTMLElement, rows: readonly BoardRow[], s
   list.replaceChildren(...items, ...emptyRows(slots - items.length));
 }
 
+function restText(row: BoardRow): string {
+  if (row.shortMbps !== undefined) return `${String(row.shortMbps)} Mbps`;
+  return row.state === "sampling" ? "Downloading…" : pingText(row);
+}
+
 export function renderRest(list: HTMLElement, rows: readonly BoardRow[], slots = 0): void {
   const items = rows.map((row) => {
     const item = document.createElement("li");
-    item.append(span("name", row.name), span("ms", pingText(row)));
+    item.append(span("name", row.name), span("ms", restText(row)));
     return item;
   });
   list.replaceChildren(...items, ...emptyRows(slots - items.length));

@@ -13,6 +13,7 @@ export const MAP_POINTS: Readonly<Record<number, readonly [number, number]>> = {
   14: [482.3, 86.8],
   15: [488.5, 76.7],
   25: [348.9, 344.4],
+  26: [547.7, 353.8],
   31: [190.8, 90.5],
   32: [827.7, 128.5],
   33: [779.1, 175],
@@ -24,7 +25,12 @@ export const MAP_POINTS: Readonly<Record<number, readonly [number, number]>> = {
   64: [173.1, 134],
   65: [226, 138.3],
   66: [517, 58],
+  76: [254, 98.5],
   92: [514.8, 88.7],
+  116: [326.2, 382.8],
+  117: [293.7, 379],
+  118: [260.6, 302.5],
+  127: [620.1, 164.7],
 };
 
 function shape(tag: string, attrs: Record<string, string | number>): SVGElement {
@@ -95,7 +101,7 @@ export function drawMap(svg: SVGSVGElement, rows: readonly BoardRow[]): void {
       pick = pin(x, y, row, labelSide(x, y, others));
       continue;
     }
-    if (row.state === "downloading") {
+    if (row.state === "downloading" || row.state === "sampling") {
       shapes.push(shape("circle", { cx: x, cy: y, r: 11, class: "spot spot-downloading" }));
     }
     const r = row.mbps === undefined ? 4.5 : 5.5;

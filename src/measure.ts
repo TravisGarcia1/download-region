@@ -23,6 +23,10 @@ export interface TestSize {
 // run the heavier test.
 export const QUICK_TEST: TestSize = { byteCap: 50_000_000, maxMs: 6000 };
 export const FULL_TEST: TestSize = { byteCap: 150_000_000, maxMs: 10_000 };
+// Every region gets this first, to pick which ones get the test above. On a 700 Mbps line
+// (2026-12-18, 3 rounds) it read 15 to 38% of the quick test, still inside ramp-up, but ranked
+// the regions in the same order.
+export const SHORT_TEST: TestSize = { byteCap: 10_000_000, maxMs: 2000 };
 
 export interface Speed {
   mbps: number;
