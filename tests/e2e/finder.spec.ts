@@ -190,10 +190,12 @@ test("footer links reach the privacy and terms pages", async ({ page }) => {
   });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await page
-    .getByRole("navigation", { name: "More pages" })
-    .getByRole("link", { name: "Privacy" })
-    .click();
+  const footer = page.getByRole("navigation", { name: "More pages" });
+  await expect(footer.getByRole("link", { name: "Leave a tip" })).toHaveAttribute(
+    "href",
+    "https://ko-fi.com/downloadregion",
+  );
+  await footer.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
   await page.getByRole("link", { name: "Terms" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Terms" })).toBeVisible();
