@@ -1,3 +1,6 @@
 # The direct download's update check. Installed copies keep this address, so the release files can
 # move without an app update.
 /app/latest.json  https://github.com/TravisGarcia1/download-region/releases/latest/download/latest.json  302
+
+# Search engines then count links to the Netlify address for the real domain.
+https://downloadregion.netlify.app/*  https://downloadregion.com/:splat  301!
