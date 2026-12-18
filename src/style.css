@@ -101,7 +101,7 @@ main {
 }
 
 .tip-link {
-  @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+  @apply inline-flex min-h-11 items-center rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
 }
 
 .btn-quiet {
@@ -407,6 +407,7 @@ main {
 
   .map,
   .how,
+  .tip,
   #idle .facts,
   #rest-note,
   a[href="#about"],

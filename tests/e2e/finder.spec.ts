@@ -191,7 +191,7 @@ test("footer links reach the privacy and terms pages", async ({ page }) => {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   const footer = page.getByRole("navigation", { name: "More pages" });
-  await expect(footer.getByRole("link", { name: "Support" })).toHaveAttribute(
+  await expect(footer.getByRole("link", { name: "Leave a tip" })).toHaveAttribute(
     "href",
     "https://ko-fi.com/downloadregion",
   );
