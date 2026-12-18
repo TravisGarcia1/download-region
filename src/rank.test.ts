@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { median, rankByPing, rankRegions, sameSpeedAsTop, type RegionResult } from "./rank";
+import {
+  median,
+  pickForFullTest,
+  rankByPing,
+  rankByShortSpeed,
+  rankRegions,
+  sameSpeedAsTop,
+  type RegionResult,
+} from "./rank";
 
 const result = (
   name: string,
@@ -43,6 +51,67 @@ describe("rankByPing", () => {
   });
 });
 
+const sampled = (name: string, pingMs: number, shortMbps: number): RegionResult => ({
+  ...result(name, pingMs),
+  shortMbps,
+});
+
+describe("rankByShortSpeed", () => {
+  it("puts the fastest short download first, whatever its response time", () => {
+    const ranked = rankByShortSpeed([
+      sampled("near", 10, 40),
+      sampled("far", 90, 120),
+      sampled("middle", 40, 80),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["far", "middle", "near"]);
+  });
+
+  it("breaks equal speeds by response time and keeps regions without a download last", () => {
+    const ranked = rankByShortSpeed([
+      result("no download", 5),
+      sampled("slower answer", 60, 100),
+      result("silent", undefined),
+      sampled("quicker answer", 20, 100),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual([
+      "quicker answer",
+      "slower answer",
+      "no download",
+      "silent",
+    ]);
+  });
+});
+
+describe("pickForFullTest", () => {
+  it("picks the quickest to answer when every short download reads about the same", () => {
+    const picked = pickForFullTest(
+      [
+        sampled("Warsaw", 120, 52),
+        sampled("Chicago", 12, 48),
+        sampled("Tokyo", 160, 51),
+        sampled("Dallas", 30, 47),
+        sampled("Seattle", 55, 50),
+        result("silent", undefined),
+      ],
+      3,
+    );
+    expect(picked.map((r) => r.region.name)).toEqual(["Chicago", "Dallas", "Seattle"]);
+  });
+
+  it("picks a farther region when its short download is clearly faster", () => {
+    const picked = pickForFullTest(
+      [sampled("near", 10, 40), sampled("far", 90, 120), sampled("middle", 40, 80)],
+      2,
+    );
+    expect(picked.map((r) => r.region.name)).toEqual(["far", "middle"]);
+  });
+
+  it("leaves out regions without a short download", () => {
+    const picked = pickForFullTest([result("no download", 5), sampled("sampled", 50, 30)], 3);
+    expect(picked.map((r) => r.region.name)).toEqual(["sampled"]);
+  });
+});
+
 describe("rankRegions", () => {
   it("puts measured download speed ahead of response time", () => {
     const ranked = rankRegions([
@@ -60,6 +129,21 @@ describe("rankRegions", () => {
       result("slow", 10, 50, 120),
     ]);
     expect(ranked.map((r) => r.region.name)).toEqual(["near", "far", "slow"]);
+  });
+
+  it("ranks the regions without a full test by their short download", () => {
+    const ranked = rankRegions([
+      result("tested", 30, 50, 200),
+      sampled("short slow", 10, 30),
+      result("no download", 5),
+      sampled("short fast", 70, 90),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual([
+      "tested",
+      "short fast",
+      "short slow",
+      "no download",
+    ]);
   });
 
   it("counts a capped reading as tied with the top speed", () => {

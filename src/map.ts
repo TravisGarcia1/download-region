@@ -101,7 +101,7 @@ export function drawMap(svg: SVGSVGElement, rows: readonly BoardRow[]): void {
       pick = pin(x, y, row, labelSide(x, y, others));
       continue;
     }
-    if (row.state === "downloading") {
+    if (row.state === "downloading" || row.state === "sampling") {
       shapes.push(shape("circle", { cx: x, cy: y, r: 11, class: "spot spot-downloading" }));
     }
     const r = row.mbps === undefined ? 4.5 : 5.5;
