@@ -58,21 +58,23 @@ npm run lint && npm run typecheck && npm run format:check
 
 `main` is the working branch: each merge builds a Netlify branch deploy, which costs no credits
 and leaves the live site alone. downloadregion.com is published from the `release` branch, which
-only ever fast-forwards to a commit already on `main`. To publish, once the checks on `main` pass:
+only ever fast-forwards to a commit already on `main`. Each publish needs Travis's go. To publish,
+once the checks on `main` pass:
 
 ```sh
 git fetch origin
 git log --oneline origin/release..origin/main   # what is about to go live
-git switch release
-git merge --ff-only origin/release
-git merge --ff-only origin/main
-git push origin release
+git push origin origin/main:refs/heads/release
 ```
 
+The push needs no checkout and sends only what is on `main`. If it is refused, `release` holds a
+commit that `main` does not: stop and ask Travis. Never force it.
+
 Publish in batches, at most about 10 times a month. As of 2026-12-22 a production deploy costs 15
-credits and Netlify's Free plan has 300 a month, shared with traffic and the function. At zero the
-site pauses until the next month. To undo a bad publish, publish the previous production deploy
-from Netlify's Deploys page, then revert the change on `main` and publish again.
+credits and Netlify's Free plan has 300 a month, shared with traffic, the function and every other
+site on the same Netlify team. At zero all of them pause until the next month. To undo a bad
+publish, publish the previous production deploy from Netlify's Deploys page, then revert the
+change on `main` and publish again.
 
 The Windows app doesn't use this branch: its Release workflow runs on `main`
 ([desktop/README.md](desktop/README.md)).
