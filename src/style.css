@@ -668,3 +668,22 @@ main {
     overflow-wrap: anywhere;
   }
 }
+
+.map-dark,
+:root[data-theme="dark"] .map-light {
+  @apply hidden;
+}
+
+:root[data-theme="dark"] .map-dark {
+  @apply block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-light {
+    @apply hidden;
+  }
+
+  :root:not([data-theme="light"]) .map-dark {
+    @apply block;
+  }
+}
