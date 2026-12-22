@@ -67,8 +67,8 @@ git log --oneline origin/release..origin/main   # what is about to go live
 git push origin origin/main:refs/heads/release
 ```
 
-The push needs no checkout and sends only what is on `main`. If it is refused, `release` holds a
-commit that `main` does not: stop and ask Travis. Never force it.
+The push needs no checkout and sends only what is on `main`. If it is refused, fetch and try once
+more. If it is still refused, stop and ask Travis. Never force it.
 
 Publish in batches, at most about 10 times a month. As of 2026-12-22 a production deploy costs 15
 credits and Netlify's Free plan has 300 a month, shared with traffic, the function and every other
