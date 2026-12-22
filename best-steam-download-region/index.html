@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Best Steam download region: how to find yours</title>
+    <title>Best Steam download region: map and how to find yours</title>
     <meta
       name="description"
-      content="The best Steam download region depends on where you are, your internet provider and how busy each region is. Which regions have their own servers, how to test them and how to switch."
+      content="The best Steam download region depends on where you are, your internet provider and how busy each region is. A map of the regions, how to test them and how to switch."
     />
     <script type="application/ld+json">
       {
@@ -15,6 +15,7 @@
         "@id": "https://downloadregion.com/best-steam-download-region/#article",
         "url": "https://downloadregion.com/best-steam-download-region/",
         "headline": "Which Steam download region is best?",
+        "image": "https://downloadregion.com/steam-download-region-map-light.svg",
         "datePublished": "2026-12-18",
         "dateModified": "2026-12-22",
         "inLanguage": "en",
@@ -142,11 +143,40 @@
         you may need to test several regions.
       </p>
 
-      <h2>Which regions have their own servers</h2>
+      <h2>When regions are busy</h2>
+      <p>
+        Valve doesn't publish how busy each download region is. The closest thing is its
+        <a href="https://store.steampowered.com/stats/content">Steam Download Stats</a> page, which
+        charts download traffic for each part of the world over the last 48 hours. When we looked on
+        December 22, 2026, at about 6:30 in the morning in Paris, Europe was downloading at 2.6
+        terabits a second. Its peak over those 48 hours was 20, almost 8 times as much.
+      </p>
+      <p>
+        That page can help you pick a quiet hour. It can't pick a region for you: it covers
+        continents, countries and internet providers, not the regions in Steam's menu.
+      </p>
+
+      <h2>Map of Steam's download regions</h2>
       <p>
         Steam's Download Region menu lists many more places than it has servers for. These 24 each
         had download servers of their own when we checked on December 18, 2026:
       </p>
+      <img
+        class="map-light"
+        src="/steam-download-region-map-light.svg"
+        width="1200"
+        height="1060"
+        loading="lazy"
+        alt="World map of the Steam download regions that have their own servers, with close-ups of the US and Europe. Each one is named in the list below."
+      />
+      <img
+        class="map-dark"
+        src="/steam-download-region-map-dark.svg"
+        width="1200"
+        height="1060"
+        loading="lazy"
+        alt="World map of the Steam download regions that have their own servers, with close-ups of the US and Europe. Each one is named in the list below."
+      />
       <ul id="region-list" class="regions"></ul>
       <p>
         Steam offers the servers in Minneapolis and the United Arab Emirates only to some internet

@@ -638,6 +638,11 @@ main {
     @apply text-slow;
   }
 
+  & img {
+    @apply mt-6 -mx-5 w-[calc(100%+2.5rem)] max-w-none sm:mx-0 sm:w-full sm:rounded-lg;
+    height: auto;
+  }
+
   & .regions {
     @apply columns-2 gap-8;
   }
@@ -661,5 +666,24 @@ main {
   & code {
     @apply text-[0.9375em] text-ink;
     overflow-wrap: anywhere;
+  }
+}
+
+.map-dark,
+:root[data-theme="dark"] .map-light {
+  @apply hidden;
+}
+
+:root[data-theme="dark"] .map-dark {
+  @apply block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-light {
+    @apply hidden;
+  }
+
+  :root:not([data-theme="light"]) .map-dark {
+    @apply block;
   }
 }
