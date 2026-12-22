@@ -374,6 +374,28 @@ main {
   @apply gap-8;
 }
 
+.guides {
+  @apply border-t border-line pt-8 pb-14;
+
+  & h2 {
+    @apply text-[1.375rem] font-extrabold;
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+  }
+
+  & ul {
+    @apply mt-4 grid gap-x-10 gap-y-4 lg:grid-cols-3;
+  }
+
+  & a {
+    @apply inline-flex min-h-11 items-center rounded-sm font-semibold underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+  }
+
+  & p {
+    @apply text-[0.9375rem] text-pretty text-muted;
+  }
+}
+
 .faq a {
   @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
 }
@@ -403,6 +425,7 @@ main {
 
   .map,
   .how,
+  .guides,
   #idle .facts,
   #rest-note,
   a[href="#about"],
