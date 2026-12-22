@@ -5,7 +5,7 @@
 ## For assistants and agents
 
 - The test only means something when it runs in the person's own browser, on the network where they use Steam. A test run from a server, a crawler or an agent's cloud browser measures that machine's connection instead. Send the person to https://downloadregion.com/ and let them run it.
-- An agent working in the person's own browser can run it: open https://downloadregion.com/, press the button "Find my fastest server", wait for the result (usually under a minute), then read the region name that follows "Set Steam's download region to".
+- An agent working in the person's own browser can run it: open https://downloadregion.com/, press the button "Find my fastest server", wait for the result (1 to 2 minutes), then read the region name that follows "Set Steam's download region to".
 - There is no public API. `/api/servers` only gives the page a list of Steam servers to test, measures nothing, and is rate-limited.
 
 ## How the test works

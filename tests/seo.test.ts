@@ -42,16 +42,25 @@ describe("search and agent metadata", () => {
     expect(listed).toEqual(canonical);
   });
 
-  it("gives each guide article data that parses and points at its own page", () => {
-    for (const file of [
-      "slow-steam-downloads/index.html",
-      "best-steam-download-region/index.html",
+  it("gives each guide article data that matches its page, its sitemap date and a home link", () => {
+    for (const guide of [
+      "slow-steam-downloads",
+      "best-steam-download-region",
+      "steam-download-stuck",
     ]) {
-      const html = read(file);
+      const html = read(`${guide}/index.html`);
       const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
       const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
-      const article = JSON.parse(json ?? "") as { url?: string; headline?: string };
+      const article = JSON.parse(json ?? "") as {
+        url?: string;
+        headline?: string;
+        dateModified?: string;
+      };
       expect(article.url).toBe(canonical);
+      expect(read("public/sitemap.xml")).toContain(
+        `<loc>${String(canonical)}</loc>\n    <lastmod>${String(article.dateModified)}</lastmod>`,
+      );
+      expect(page).toContain(`<a href="/${guide}/">${String(article.headline)}</a>`);
       expect(html).toContain(`<h1>${String(article.headline)}</h1>`);
     }
   });
