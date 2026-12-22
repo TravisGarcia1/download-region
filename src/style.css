@@ -396,7 +396,7 @@ main {
   }
 }
 
-.faq a {
+:is(.how-text, .faq) a {
   @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
 }
 
@@ -622,15 +622,27 @@ main {
   }
 
   & p:not(.updated, .lede),
-  & ul {
+  & :is(ol, ul) {
     @apply mt-4 max-w-[65ch] text-muted;
   }
 
   & li {
-    @apply mt-3 list-disc pl-1;
+    @apply mt-3 pl-1;
   }
 
   & ul {
+    @apply list-disc;
+  }
+
+  & ol {
+    @apply list-decimal;
+  }
+
+  & ol > li::marker {
+    @apply text-muted;
+  }
+
+  & :is(ol, ul) {
     @apply pl-5;
   }
 

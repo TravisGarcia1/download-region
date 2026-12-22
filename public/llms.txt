@@ -21,5 +21,6 @@
 - [Which Steam download region is best?](https://downloadregion.com/best-steam-download-region/): why the closest region isn't always best, which regions have their own servers, and how to change the region on PC and Steam Deck
 - [Steam download stuck at 0 bytes?](https://downloadregion.com/steam-download-stuck/): what to try, in order, when a Steam download sits at 0 bytes or keeps stopping
 - [Download Region for Windows](https://downloadregion.com/app/): the free Windows app, from the Microsoft Store or as an installer, that runs the same test every 12 hours and switches Steam to a region that tests at least 25% faster
+- [About](https://downloadregion.com/about/): who makes it, how the test measures and how accurate it is
 - [Privacy](https://downloadregion.com/privacy/): what the site, its host, Steam's servers and the Windows app see and keep
 - [Terms](https://downloadregion.com/terms/): data use, no speed promise, not affiliated with Valve
