@@ -40,6 +40,7 @@ export default defineConfig({
   appType: "mpa",
   input: [
     "index.html",
+    "404.html",
     "privacy/index.html",
     "terms/index.html",
     "slow-steam-downloads/index.html",

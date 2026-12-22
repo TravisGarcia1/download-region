@@ -623,7 +623,7 @@ main {
     @apply mt-0 break-inside-avoid py-1;
   }
 
-  & a {
+  & a:not(.btn-primary) {
     @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
   }
 

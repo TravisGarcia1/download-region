@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found: Download Region</title>
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script src="/prefs.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the page</a>
+
+    <header class="wrap flex h-16 items-center justify-between sm:h-19">
+      <a href="/" class="brand" translate="no">Download Region</a>
+      <div class="flex items-center gap-1.5 sm:gap-4">
+        <a href="/" class="link max-sm:hidden!">Run the test</a>
+        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
+          <span>Simple<span class="max-sm:hidden"> view</span></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <button
+          id="theme"
+          type="button"
+          class="theme"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          title="Switch to dark theme"
+        >
+          <svg
+            class="icon sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            class="icon moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap doc">
+      <h1>Page not found</h1>
+      <p class="lede">
+        There's nothing at this address. The speed test is on the home page, and it finds the best
+        Steam download region for your connection.
+      </p>
+      <div class="mt-8">
+        <a href="/" class="btn-primary">Go to the speed test</a>
+      </div>
+
+      <h2>Having trouble with a download?</h2>
+      <ul>
+        <li class="mt-0!">
+          <a class="foot-link" href="/slow-steam-downloads/">Why is my Steam download slow?</a>
+        </li>
+        <li class="mt-0!">
+          <a class="foot-link" href="/steam-download-stuck/">Steam download stuck at 0 bytes?</a>
+        </li>
+        <li class="mt-0!">
+          <a class="foot-link" href="/best-steam-download-region/"
+            >Which Steam download region is best?</a
+          >
+        </li>
+      </ul>
+    </main>
+
+    <footer class="wrap">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
+      >
+        <span translate="no">Download Region</span>
+        <nav aria-label="More pages" class="flex gap-5">
+          <a href="/slow-steam-downloads/" class="foot-link">Slow downloads</a>
+          <a href="/privacy/" class="foot-link">Privacy</a>
+          <a href="/terms/" class="foot-link">Terms</a>
+        </nav>
+        <span>Not affiliated with Valve or Steam.</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/page.ts"></script>
+  </body>
+</html>
