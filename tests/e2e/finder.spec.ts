@@ -78,6 +78,40 @@ test("downloads from several regions at once when the line has room", async ({ p
   await expect(downloading).toHaveText([/Australia - Sydney/, /Japan - Tokyo/], {
     timeout: 20_000,
   });
+  await expect(page.locator("#status")).toHaveText("Testing the fastest again", {
+    timeout: 10_000,
+  });
+  await expect(downloading).toHaveCount(1);
+});
+
+test("times a region's next server when the first stops answering", async ({ page }) => {
+  await mockSteam(page);
+  let asked = 0;
+  await page.route("https://cache2-ord1.steamcontent.com/**", (route) =>
+    asked++ === 0 ? route.fulfill({ status: 200, body: "" }) : route.abort(),
+  );
+  const chicago = {
+    cell: 1,
+    name: "US - Chicago",
+    load: 60,
+    hosts: ["cache2-ord1.steamcontent.com", "cache1-ord1.steamcontent.com"],
+  };
+  await page.route("**/api/servers", (route) =>
+    route.fulfill({ json: { regions: [chicago], chunksOk: false } }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("US - Chicago");
+  expect(asked).toBeGreaterThan(1);
+});
+
+test("starts timing when one server never answers", async ({ page }) => {
+  await mockSteam(page);
+  await page.route("https://cache1-syd1.steamcontent.com/**", () => undefined);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#readout")).toHaveText("2", { timeout: 4500 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
 });
 
 test("ranks by response time when Steam's test files are missing", async ({ page }) => {

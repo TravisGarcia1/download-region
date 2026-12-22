@@ -4,6 +4,7 @@ import { MIN_MS, average, isStable, summarize, type Transfer } from "./speed";
 
 const PING_SAMPLES = 4;
 const REQUEST_TIMEOUT_MS = 5000;
+const MAX_CONNECT_WAIT_MS = 2000;
 // A 230 KB chunk takes about one round trip, so too few requests in flight leave a fast line idle
 // and the test ranks distance instead of speed. Too many on a slow line split it so thin that
 // every chunk times out. Start small and add requests while chunks still finish quickly.
@@ -26,6 +27,10 @@ export const FULL_TEST: TestSize = { byteCap: 150_000_000, maxMs: 10_000 };
 // (2026-12-18, 3 rounds) it read 15 to 38% of the quick test, still inside ramp-up, but ranked
 // the regions in the same order.
 export const SHORT_TEST: TestSize = { byteCap: 10_000_000, maxMs: 2000 };
+// Regions that share the line get less data, which leaves room to test the best of them again
+// alone. Short downloads may use 250 MB in all, so a quick run stays under 400 MB.
+export const SHARED_TEST: TestSize = { byteCap: 6_000_000, maxMs: 2000 };
+export const SHORT_ROUNDS_BYTES = 250_000_000;
 
 export interface Speed {
   mbps: number;
@@ -68,45 +73,48 @@ async function load(
 
 const unique = (url: string) => `${url}?t=${crypto.randomUUID()}`;
 
-async function connect(region: RegionServers): Promise<string | undefined> {
+async function pingRegion(
+  region: RegionServers,
+  onConnect: () => void,
+  allConnected: Promise<void>,
+): Promise<RegionResult> {
   for (const host of region.hosts) {
     try {
       await load(unique(`https://${host}/`));
-      return host;
+      onConnect();
+      await allConnected;
+      const samples: number[] = [];
+      for (let i = 0; i < PING_SAMPLES; i++) {
+        samples.push((await load(unique(`https://${host}/`))).duration);
+      }
+      return { region, pingMs: Math.round(median(samples) ?? 0), mbps: undefined };
     } catch {
       continue;
     }
   }
-  return undefined;
+  return { region, pingMs: undefined, mbps: undefined };
 }
 
-async function pingHost(host: string): Promise<number | undefined> {
-  try {
-    const samples: number[] = [];
-    for (let i = 0; i < PING_SAMPLES; i++) {
-      samples.push((await load(unique(`https://${host}/`))).duration);
-    }
-    return median(samples);
-  } catch {
-    return undefined;
-  }
-}
-
-// Opening many connections at once adds about 10 ms to every answer, so all of them are open
-// before any region is timed.
+// Opening many connections at once adds about 10 ms to every answer, so timing waits until all
+// of them are open. A server that never answers holds the others up for 2 seconds at most.
 export async function pingAll(
   regions: readonly RegionServers[],
   onProgress: (done: number, result: RegionResult) => void,
 ): Promise<RegionResult[]> {
-  const connected = await Promise.all(
-    regions.map(async (region) => ({ region, host: await connect(region) })),
-  );
+  const connected = new Set<number>();
   let done = 0;
+  let open = (): void => undefined;
+  const allConnected = new Promise<void>((resolve) => {
+    open = resolve;
+    setTimeout(resolve, MAX_CONNECT_WAIT_MS);
+  });
   return Promise.all(
-    connected.map(async ({ region, host }) => {
-      const ms = host === undefined ? undefined : await pingHost(host);
-      const pingMs = ms === undefined ? undefined : Math.round(ms);
-      const result: RegionResult = { region, pingMs, mbps: undefined };
+    regions.map(async (region) => {
+      const onConnect = () => {
+        connected.add(region.cell);
+        if (connected.size === regions.length) open();
+      };
+      const result = await pingRegion(region, onConnect, allConnected);
       onProgress(++done, result);
       return result;
     }),

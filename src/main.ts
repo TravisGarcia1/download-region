@@ -11,6 +11,8 @@ import { drawMap } from "./map";
 import {
   FULL_TEST,
   QUICK_TEST,
+  SHARED_TEST,
+  SHORT_ROUNDS_BYTES,
   SHORT_TEST,
   downloadSpeed,
   pingAll,
@@ -19,6 +21,7 @@ import {
 import {
   pickForFullTest,
   rankByPing,
+  rankByShortSpeed,
   rankRegions,
   sameSpeedAsTop,
   type RegionResult,
@@ -33,6 +36,7 @@ type View = "idle" | "running" | "result" | "error";
 class NoRegionsError extends Error {}
 
 const PING_SHARE = 0.1;
+const MAX_RETESTS = 10;
 
 function el(id: string): HTMLElement {
   const found = document.getElementById(id);
@@ -134,7 +138,7 @@ function downloadedNote(sameSpeed: number): string {
     : "Real Steam game data, measured on your connection just now. Highest speed first.";
 }
 
-function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean): void {
+function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean, shared: boolean): void {
   const all: BoardRow[] = ranked.map((r, i) => ({
     cell: r.region.cell,
     name: r.region.name,
@@ -161,8 +165,11 @@ function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean): void {
     : "Steam's test files are unavailable right now, so regions are ranked by response time only.";
   const sampled = ranked.some((r) => r.shortMbps !== undefined);
   restTitle.textContent = sampled ? "Short download" : "Response time only";
+  const shortNote = shared
+    ? "Fastest first. Regions that shared your connection read lower than they would alone."
+    : "Fastest first. A short download can read lower than the full test.";
   restNote.textContent = sampled
-    ? "Fastest first. A short download can read lower than the full test."
+    ? shortNote
     : "Quickest first. On the map, stronger dots answered quicker.";
 }
 
@@ -171,7 +178,7 @@ function downloadProgress(done: number, total: number): number {
   return total === 0 ? 1 : PING_SHARE + (done / total) * (1 - PING_SHARE);
 }
 
-async function sampleTogether(group: readonly RegionResult[]): Promise<number> {
+async function sampleTogether(group: readonly RegionResult[], size: TestSize): Promise<number> {
   const speeds = new Map<number, number>();
   const total = () => [...speeds.values()].reduce((sum, mbps) => sum + mbps, 0);
   await Promise.all(
@@ -181,8 +188,8 @@ async function sampleTogether(group: readonly RegionResult[]): Promise<number> {
         speeds.set(cell, mbps);
         readout.textContent = String(total());
       };
-      updateRow(cell, { state: "sampling" });
-      const speed = await downloadSpeed(r.region, showSpeed, SHORT_TEST);
+      updateRow(cell, { state: "sampling", shortMbps: undefined });
+      const speed = await downloadSpeed(r.region, showSpeed, size);
       r.shortMbps = speed?.mbps;
       if (speed) showSpeed(speed.mbps);
       updateRow(cell, { state: "done", shortMbps: r.shortMbps });
@@ -204,23 +211,43 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
   });
   const sampled = chunksOk ? rankByPing(pinged).filter((r) => r.pingMs !== undefined) : [];
   const fullCount = Math.min(SPEED_REGIONS, sampled.length);
-  const totalMs = sampled.length * SHORT_TEST.maxMs + fullCount * size.maxMs;
+  const totalMs = (sampled.length + MAX_RETESTS) * SHORT_TEST.maxMs + fullCount * size.maxMs;
   let doneMs = 0;
   if (sampled.length > 0) {
     announce.textContent = `Downloading a little from ${String(sampled.length)} regions.`;
   }
   // Quickest to answer first, so regions that share the line are about equally far away and
   // compete on even terms.
+  const alone: RegionResult[] = [];
+  const shared: RegionResult[] = [];
   let lineMbps = 0;
   for (let next = 0; next < sampled.length;) {
     const group = sampled.slice(next, next + regionsAtOnce(lineMbps));
+    const together = group.length > 1;
+    const unit = together ? "Mbps combined" : "Mbps";
     setProgress("Downloading from every region", downloadProgress(doneMs, totalMs));
-    setReadout("0", `Mbps, ${String(next)} of ${String(sampled.length)} regions done`);
-    lineMbps = Math.max(lineMbps, await sampleTogether(group));
+    setReadout("0", `${unit}, ${String(next)} of ${String(sampled.length)} regions done`);
+    const mbps = await sampleTogether(group, together ? SHARED_TEST : SHORT_TEST);
+    lineMbps = Math.max(lineMbps, mbps);
+    (together ? shared : alone).push(...group);
     next += group.length;
     doneMs += group.length * SHORT_TEST.maxMs;
   }
-  const candidates = pickForFullTest(sampled, SPEED_REGIONS);
+  // A shared speed depends on which regions it shared with, so only speeds measured alone decide
+  // who gets the full test.
+  const usedBytes = alone.length * SHORT_TEST.byteCap + shared.length * SHARED_TEST.byteCap;
+  const room = Math.floor((SHORT_ROUNDS_BYTES - usedBytes) / SHORT_TEST.byteCap);
+  const again = rankByShortSpeed(shared)
+    .filter((r) => r.shortMbps !== undefined)
+    .slice(0, Math.min(MAX_RETESTS, room));
+  for (const [i, r] of again.entries()) {
+    setProgress("Testing the fastest again", downloadProgress(doneMs, totalMs));
+    setReadout("0", `Mbps from ${r.region.name}, ${String(i + 1)} of ${String(again.length)}`);
+    await sampleTogether([r], SHORT_TEST);
+    doneMs += SHORT_TEST.maxMs;
+  }
+  doneMs = (sampled.length + MAX_RETESTS) * SHORT_TEST.maxMs;
+  const candidates = pickForFullTest([...alone, ...again], SPEED_REGIONS);
   for (const [i, r] of candidates.entries()) {
     const step = `${String(i + 1)} of ${String(candidates.length)}`;
     setProgress("Measuring download speed", downloadProgress(doneMs, totalMs));
@@ -241,7 +268,7 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
   }
   setProgress("Done", 1);
   const ranked = rankRegions(pinged);
-  drawRanking(ranked, chunksOk);
+  drawRanking(ranked, chunksOk, shared.length > 0);
   return ranked;
 }
 
