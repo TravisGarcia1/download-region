@@ -50,7 +50,7 @@ export function pickForFullTest(results: readonly RegionResult[], count: number)
 export function sameSpeedAsTop(results: readonly RegionResult[]): RegionResult[] {
   const measured = rankByPing(results).filter((r) => r.mbps !== undefined);
   const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));
-  return measured.filter((r) => r.capped === true || (r.mbps ?? 0) >= top * SPEED_TIE);
+  return measured.filter((r) => (r.mbps ?? 0) >= top * SPEED_TIE);
 }
 
 export function rankRegions(results: readonly RegionResult[]): RegionResult[] {
