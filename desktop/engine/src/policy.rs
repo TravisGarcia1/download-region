@@ -42,10 +42,7 @@ pub fn ranked(results: &[RegionResult]) -> Vec<&RegionResult> {
         .filter_map(|r| r.speed)
         .map(|s| s.mbps)
         .fold(0.0, f64::max);
-    let near = |r: &RegionResult| {
-        r.speed
-            .is_some_and(|s| s.capped || s.mbps >= top * SPEED_TIE)
-    };
+    let near = |r: &RegionResult| r.speed.is_some_and(|s| s.mbps >= top * SPEED_TIE);
     let by_ping = |a: &&RegionResult, b: &&RegionResult| match (a.ping, b.ping) {
         (Some(x), Some(y)) => x.cmp(&y),
         (Some(_), None) => Ordering::Less,
@@ -138,6 +135,21 @@ mod tests {
     }
 
     #[test]
+    fn ranks_readings_that_hit_the_data_limit_by_their_speed() {
+        let mut results = [
+            region(1, 10, Some(142.0)),
+            region(65, 30, Some(190.0)),
+            region(31, 50, Some(203.0)),
+        ];
+        for result in &mut results {
+            if let Some(speed) = &mut result.speed {
+                speed.capped = true;
+            }
+        }
+        assert_eq!(cells(&ranked(&results)), [65, 31, 1]);
+    }
+
+    #[test]
     fn switches_silently_only_while_steam_is_closed() {
         let results = [region(1, 10, Some(90.0)), region(31, 50, Some(240.0))];
         assert_eq!(decide(1, &results, SteamState::Closed), Action::Apply(31));
@@ -148,6 +160,22 @@ mod tests {
         );
         assert_eq!(decide(1, &results, SteamState::Playing), Action::Keep);
         assert_eq!(decide(1, &results, SteamState::Unknown), Action::Keep);
+    }
+
+    #[test]
+    fn switches_past_a_closer_capped_region_to_a_clearly_faster_one() {
+        let mut results = [
+            region(1, 10, Some(120.0)),
+            region(65, 30, Some(142.0)),
+            region(31, 50, Some(203.0)),
+        ];
+        for result in &mut results[1..] {
+            if let Some(speed) = &mut result.speed {
+                speed.capped = true;
+            }
+        }
+        assert_eq!(decide(1, &results, SteamState::Closed), Action::Apply(31));
+        assert_eq!(decide(1, &results, SteamState::Idle), Action::Offer(31));
     }
 
     #[test]
