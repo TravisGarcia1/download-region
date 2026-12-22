@@ -36,6 +36,7 @@ describe("search and agent metadata", () => {
       "slow-steam-downloads/index.html",
       "best-steam-download-region/index.html",
       "steam-download-stuck/index.html",
+      "app/index.html",
       "privacy/index.html",
       "terms/index.html",
     ].map((file) => /<link rel="canonical" href="([^"]+)"/.exec(read(file))?.[1]);

@@ -45,6 +45,7 @@ export default defineConfig({
     "slow-steam-downloads/index.html",
     "best-steam-download-region/index.html",
     "steam-download-stuck/index.html",
+    "app/index.html",
   ],
   build: { target: "es2022" },
   // Preview serves the same page-wide headers as Netlify, so the e2e tests run under the real CSP.
