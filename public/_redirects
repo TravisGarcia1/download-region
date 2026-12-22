@@ -3,3 +3,6 @@
 /app/latest.json  https://github.com/TravisGarcia1/download-region/releases/latest/download/latest.json  302
 # The installer link on /app/. GitHub serves the newest release's file under this fixed name.
 /app/download  https://github.com/TravisGarcia1/download-region/releases/latest/download/DownloadRegion-setup-x64.exe  302
+
+# Search engines then count links to the Netlify address for the real domain.
+https://downloadregion.netlify.app/*  https://downloadregion.com/:splat  301!

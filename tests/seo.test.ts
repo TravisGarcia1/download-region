@@ -35,6 +35,7 @@ describe("search and agent metadata", () => {
       "index.html",
       "slow-steam-downloads/index.html",
       "best-steam-download-region/index.html",
+      "steam-download-stuck/index.html",
       "app/index.html",
       "privacy/index.html",
       "terms/index.html",

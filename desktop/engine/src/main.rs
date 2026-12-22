@@ -9,14 +9,14 @@ use downloadregion_engine::http_client;
 use downloadregion_engine::measure::{HEAVY, QUICK, Speed};
 use downloadregion_engine::policy::{self, Action, SteamState};
 use downloadregion_engine::steam::{self, Install, SteamError};
-use downloadregion_engine::survey::survey;
+use downloadregion_engine::survey::{Round, survey};
 
 type Fallible = Result<(), Box<dyn Error + Send + Sync>>;
 
 const USAGE: &str = "\
 Usage:
   download-region status          Show Steam's region setting and what Steam is doing
-  download-region test [--heavy]  Measure the closest regions and the one Steam uses now
+  download-region test [--heavy]  Measure every region and the one Steam uses now
   download-region set <cell>      Switch Steam's download region (asks before restarting Steam)
   download-region restore         Restore the region you had before the first switch
   download-region regions         List regions and their cell numbers";
@@ -132,12 +132,22 @@ async fn test(heavy: bool) -> Fallible {
     }
     let budget = if heavy { HEAVY } else { QUICK };
     println!(
-        "Checking {} regions, then downloading from the closest {SPEED_TESTS} and your current one...",
+        "Checking {} regions with a short download each, then testing the fastest {SPEED_TESTS} and your current one...",
         catalog().regions.len()
     );
     let client = http_client()?;
-    let results = survey(&client, current, budget, SPEED_TESTS, |r, _, _| {
-        println!("  {:<28} {}", r.name, describe(r.speed));
+    let mut full_started = false;
+    let results = survey(&client, current, budget, SPEED_TESTS, |r, round, _, _| {
+        if round == Round::Full && !full_started {
+            full_started = true;
+            println!("\nFull test:");
+        }
+        let speed = if round == Round::Short {
+            r.short
+        } else {
+            r.speed
+        };
+        println!("  {:<28} {}", r.name, describe(speed));
     })
     .await;
     println!("\nRanking:");

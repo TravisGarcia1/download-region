@@ -44,6 +44,7 @@ export default defineConfig({
     "terms/index.html",
     "slow-steam-downloads/index.html",
     "best-steam-download-region/index.html",
+    "steam-download-stuck/index.html",
     "app/index.html",
   ],
   build: { target: "es2022" },

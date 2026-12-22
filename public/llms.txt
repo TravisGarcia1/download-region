@@ -10,7 +10,7 @@
 
 ## How the test works
 
-- The browser times how quickly each Steam download region answers, then downloads public Steam game files from the quickest few and measures real speed.
+- The browser times how quickly each Steam download region answers, downloads a little public Steam game data from every region, then measures real speed on the 3 fastest.
 - Speeds within 15% of each other count as a tie and are ordered by response time, so the pick is not always the highest number.
 - Steam applies a new download region the next time it starts, and it can still add other servers during a download. Treat the answer as the best region to start from, not a guarantee.
 
@@ -19,6 +19,7 @@
 - [Run the test](https://downloadregion.com/): the tool itself, with a short explanation of how it works
 - [Why is my Steam download slow?](https://downloadregion.com/slow-steam-downloads/): each thing that can limit a Steam download (drive, updates, Steam settings, VPNs, Wi-Fi, download region), how to spot it and what helps
 - [Which Steam download region is best?](https://downloadregion.com/best-steam-download-region/): why the closest region isn't always best, which regions have their own servers, and how to change the region on PC and Steam Deck
+- [Steam download stuck at 0 bytes?](https://downloadregion.com/steam-download-stuck/): what to try, in order, when a Steam download sits at 0 bytes or keeps stopping
 - [Download Region for Windows](https://downloadregion.com/app/): the free Windows app, from the Microsoft Store or as an installer, that runs the same test every 12 hours and switches Steam to a region that tests at least 25% faster
 - [Privacy](https://downloadregion.com/privacy/): what the site, its host, Steam's servers and the Windows app see and keep
 - [Terms](https://downloadregion.com/terms/): data use, no speed promise, not affiliated with Valve

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Steam download stuck at 0 bytes? What to try, in order</title>
+    <meta
+      name="description"
+      content="Why a Steam download sits at 0 bytes or keeps stopping, and the fixes Steam Support lists, in the order worth trying: restart, switch region, clear the download cache, repair and verify."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "@id": "https://downloadregion.com/steam-download-stuck/#article",
+        "url": "https://downloadregion.com/steam-download-stuck/",
+        "headline": "Steam download stuck at 0 bytes?",
+        "datePublished": "2026-12-18",
+        "dateModified": "2026-12-18",
+        "inLanguage": "en",
+        "author": {
+          "@type": "Organization",
+          "name": "Plainworks"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Plainworks"
+        },
+        "isPartOf": {
+          "@id": "https://downloadregion.com/#website"
+        }
+      }
+    </script>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://downloadregion.com/steam-download-stuck/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script src="/prefs.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the page</a>
+
+    <header class="wrap flex h-16 items-center justify-between sm:h-19">
+      <a href="/" class="brand" translate="no">Download Region</a>
+      <div class="flex items-center gap-1.5 sm:gap-4">
+        <a href="/" class="link max-sm:hidden!">Run the test</a>
+        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
+          <span>Simple<span class="max-sm:hidden"> view</span></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <button
+          id="theme"
+          type="button"
+          class="theme"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          title="Switch to dark theme"
+        >
+          <svg
+            class="icon sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            class="icon moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap doc">
+      <h1>Steam download stuck at 0 bytes?</h1>
+      <p class="updated">Last updated December 18, 2026</p>
+
+      <p class="lede">
+        When a Steam download sits at 0 bytes, keeps dropping to 0 or stops at the same percentage,
+        Steam either can't get data, can't write it, or is waiting on something. Steam Support lists
+        the fixes. Here they are in the order worth trying.
+      </p>
+
+      <h2>1. Check that it's really stuck</h2>
+      <p>
+        Open Steam's Downloads page and watch the disk line as well as the network line. If the
+        network drops to 0 while disk use stays high, Steam is unpacking and writing what it already
+        downloaded. Give it a few minutes. If both lines sit at 0, it's stuck.
+      </p>
+
+      <h2>2. Restart Steam and your PC</h2>
+      <p>
+        <a href="https://help.steampowered.com/en/faqs/view/21F5-8D5D-0141-7A5E">Steam Support</a>
+        puts this first. A restart clears stuck states and releases files another program was
+        holding. A paused download picks up where it left off.
+      </p>
+
+      <h2>3. Switch your download region</h2>
+      <p>
+        Steam Support says the servers in a region can be slow, overloaded or broken, and suggests
+        switching to another region for a while, trying several if needed. It only takes a restart,
+        and your download keeps its progress. Change it under Settings, Downloads, Download Region,
+        then restart Steam. Instead of guessing,
+        <a href="/">Download Region</a> checks every region from your connection and tells you which
+        one did best.
+        <a href="/best-steam-download-region/">Which Steam download region is best?</a> explains why
+        the closest one isn't always the answer.
+      </p>
+
+      <h2>4. Clear the download cache</h2>
+      <p>
+        In Steam, go to Settings, then Downloads, and choose Clear Download Cache.
+        <a href="https://help.steampowered.com/en/faqs/view/6AD7-820D-8BE5-E51F"
+          >Steam Support says</a
+        >
+        it doesn't affect your installed games, but you'll need to sign in to Steam again, so have
+        your password ready. Steam doesn't say whether a download in progress keeps its place, which
+        is why switching region comes first.
+      </p>
+
+      <h2>5. Repair the library folder and verify the game</h2>
+      <p>
+        If a download stops at the same point every time, Steam may not be able to write to the
+        folder. Go to Settings, then Storage, open the menu next to your drive and choose Repair
+        Folder. Then right-click the game in your library, choose Properties, then Installed Files,
+        and Verify integrity of game files.
+      </p>
+
+      <h2>6. Look outside Steam</h2>
+      <ul>
+        <li>
+          Pause your VPN, and check that your firewall or antivirus allows Steam. Steam Support says
+          security software, firewalls and proxies can all get in Steam's way.
+        </li>
+        <li>
+          Restart your modem and router. Network gear can get stuck after running a long time.
+        </li>
+        <li>
+          Try another network, like a phone hotspot for a small update. If it works there, the
+          problem is your connection, not Steam.
+        </li>
+        <li>
+          Install to a different drive. Steam Support suggests this to rule out a failing or full
+          drive.
+        </li>
+      </ul>
+
+      <p>
+        If the download moves but crawls,
+        <a href="/slow-steam-downloads/">Why is my Steam download slow?</a> covers the rest.
+      </p>
+    </main>
+
+    <footer class="wrap">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
+      >
+        <span translate="no">Download Region</span>
+        <nav aria-label="More pages" class="flex flex-wrap gap-x-5">
+          <a href="/app/" class="foot-link">Windows app</a>
+          <a href="/slow-steam-downloads/" class="foot-link">Slow downloads</a>
+          <a href="/privacy/" class="foot-link">Privacy</a>
+          <a href="/terms/" class="foot-link">Terms</a>
+        </nav>
+        <span>Not affiliated with Valve or Steam.</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/page.ts"></script>
+  </body>
+</html>

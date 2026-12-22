@@ -14,6 +14,7 @@ const activity = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("idle") }),
   z.object({
     kind: z.literal("checking"),
+    round: z.enum(["short", "full"]),
     done: z.int(),
     total: z.int(),
     rows: z.array(row),

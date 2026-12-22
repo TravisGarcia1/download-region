@@ -39,14 +39,31 @@ test("one click recommends the region with the fastest download", async ({ page 
   await expect(rows.last()).toContainText("Australia - Sydney");
 });
 
-test("shows regions without a download as response time only", async ({ page }) => {
+test("gives every region a short download and the 3 fastest a full test", async ({ page }) => {
   await mockSteam(page, [...regions, paris]);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
   await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
   await expect(page.locator("#list li")).toHaveCount(3);
+  await expect(page.locator("#list")).toContainText("France - Paris");
+  await expect(page.getByRole("heading", { name: "Short download" })).toBeVisible();
+  await expect(page.locator("#rest li:not([aria-hidden])")).toHaveText([
+    /Australia - Sydney\s*\d+ Mbps/,
+  ]);
+});
+
+test("ranks by response time when Steam's test files are missing", async ({ page }) => {
+  await mockSteam(page);
+  await page.route("**/api/servers", (route) =>
+    route.fulfill({ json: { regions, chunksOk: false } }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("UK - London", { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Response time only" })).toBeVisible();
-  await expect(page.locator("#rest li:not([aria-hidden])")).toHaveText([/France - Paris\s*\d+ ms/]);
+  await expect(page.locator("#rest li:not([aria-hidden])").first()).toHaveText(
+    /UK - London\s*\d+ ms/,
+  );
 });
 
 test("offers the heavier test when the quick test hits its data limit", async ({ page }) => {
