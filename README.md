@@ -60,6 +60,10 @@ Netlify builds from `netlify.toml`. Security headers, including a strict Content
 that only allows this site and `*.steamcontent.com`, live in `public/_headers`. `vite preview`
 serves the same headers, so the end-to-end tests fail if the page breaks its own policy.
 
+Opening a raw file such as `/robots.txt` or `/api/servers` in a browser leads to a page instead
+(`netlify/edge-functions/pages-for-people.ts`). Crawlers, the page's own requests and the Windows
+app get the real file. Wrong addresses get `404.html` with a 404 status.
+
 ## Fonts
 
 Archivo (Latin, weights 400 to 800, widths 100 to 125%) from Fontsource 5.3.1 is self-hosted in
