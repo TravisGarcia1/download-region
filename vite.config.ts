@@ -41,6 +41,7 @@ export default defineConfig({
   input: [
     "index.html",
     "404.html",
+    "about/index.html",
     "privacy/index.html",
     "terms/index.html",
     "slow-steam-downloads/index.html",
