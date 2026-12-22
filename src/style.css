@@ -563,7 +563,7 @@ main {
 }
 
 .foot-link {
-  @apply inline-flex min-h-11 items-center rounded-sm underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-ink;
+  @apply inline-flex min-h-11 items-center rounded-sm underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-ink whitespace-nowrap;
 }
 
 .foot-link[aria-current="page"] {
@@ -623,8 +623,16 @@ main {
     @apply mt-0 break-inside-avoid py-1;
   }
 
-  & a:not(.btn-primary) {
+  & a:not(.btn-primary, .btn-quiet) {
     @apply rounded-sm text-ink underline decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent;
+  }
+
+  & .get {
+    @apply mt-8 flex flex-wrap gap-3;
+
+    & a {
+      @apply max-sm:w-full max-sm:whitespace-normal;
+    }
   }
 
   & code {

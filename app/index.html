@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Download Region for Windows</title>
+    <meta
+      name="description"
+      content="A free Windows app that tests Steam's download regions from your PC every 12 hours and switches Steam to one that tests at least 25% faster. From the Microsoft Store or as an installer."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://downloadregion.com/app/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script src="/prefs.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the page</a>
+
+    <header class="wrap flex h-16 items-center justify-between sm:h-19">
+      <a href="/" class="brand" translate="no">Download Region</a>
+      <div class="flex items-center gap-1.5 sm:gap-4">
+        <a href="/" class="link max-sm:hidden!">Run the test</a>
+        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
+          <span>Simple<span class="max-sm:hidden"> view</span></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <button
+          id="theme"
+          type="button"
+          class="theme"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          title="Switch to dark theme"
+        >
+          <svg
+            class="icon sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            class="icon moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap doc">
+      <h1><span translate="no">Download Region</span> for Windows</h1>
+
+      <p class="lede">
+        The app runs this site's test from your PC every 12&nbsp;hours and switches Steam to a
+        region that tests at least 25% faster. You set it up once.
+      </p>
+
+      <div class="get">
+        <a href="https://apps.microsoft.com/detail/9NLQ8JFHDS8L" class="btn-primary"
+          >Get it from the Microsoft Store</a
+        >
+        <a href="/app/download" class="btn-quiet">Download the installer</a>
+      </div>
+      <p class="needs">Free. Windows 10 or 11, 64-bit, with Steam installed.</p>
+
+      <h2>What it does</h2>
+      <ul>
+        <li>
+          It starts with Windows and checks every 12&nbsp;hours, or a few minutes after you sign in
+          if a check is due. A check waits while Steam is downloading or a game is running.
+        </li>
+        <li>
+          When a region tests at least 25% faster, it switches Steam to it while Steam is closed.
+          While Steam is open it asks first, because Steam has to restart to use a new region.
+        </li>
+        <li>It never restarts Steam without your click, and never during a game.</li>
+        <li>
+          Before its first change it saves a copy of Steam's settings, so you can restore your old
+          region from the app.
+        </li>
+        <li>
+          You can change how often it checks, what it does when a region is faster, and whether it
+          starts with Windows.
+        </li>
+        <li>
+          Each check downloads up to about 440&nbsp;MB of game files from Steam, or 840&nbsp;MB with
+          the heavier test, and keeps none of them. If your internet plan has a data cap, set it to
+          check once a day or only when you click.
+        </li>
+      </ul>
+
+      <h2>Store or installer</h2>
+      <p>
+        Both are the same app, but a new version can reach the Store a few days after the installer.
+        The Microsoft Store version is checked and signed by Microsoft and updated by the Store. The
+        installer version updates itself, and the app checks each update's signature before it
+        installs it.
+      </p>
+      <p>
+        The installer itself isn't code-signed, so your browser or Windows may warn you before it
+        runs. If Windows shows “Windows protected your PC”, choose More info, then Run anyway. Each
+        <a href="https://github.com/TravisGarcia1/download-region/releases">release</a> lists the
+        installer's SHA-256 if you want to check the file first.
+      </p>
+
+      <h2>What it sends</h2>
+      <p>
+        Nothing about you. A check talks only to Steam's servers, and the installer version also
+        asks once a day whether there is a new version.
+        <a href="/privacy/">The privacy page</a> lists what the app reads on your PC and every
+        address it connects to.
+      </p>
+
+      <h2>Source code</h2>
+      <p>
+        The app is free software under the GPL-3.0 license. Its
+        <a href="https://github.com/TravisGarcia1/download-region">source code is on GitHub</a>.
+      </p>
+    </main>
+
+    <footer class="wrap">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
+      >
+        <span translate="no">Download Region</span>
+        <nav aria-label="More pages" class="flex flex-wrap gap-x-5">
+          <a href="/app/" class="foot-link" aria-current="page">Windows app</a>
+          <a href="/slow-steam-downloads/" class="foot-link">Slow downloads</a>
+          <a href="/privacy/" class="foot-link">Privacy</a>
+          <a href="/terms/" class="foot-link">Terms</a>
+        </nav>
+        <span>Not affiliated with Valve or Steam.</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/page.ts"></script>
+  </body>
+</html>
