@@ -638,6 +638,11 @@ main {
     @apply text-slow;
   }
 
+  & img {
+    @apply mt-6 -mx-5 w-[calc(100%+2.5rem)] max-w-none sm:mx-0 sm:w-full sm:rounded-lg;
+    height: auto;
+  }
+
   & .regions {
     @apply columns-2 gap-8;
   }

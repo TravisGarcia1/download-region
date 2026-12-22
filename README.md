@@ -66,6 +66,8 @@ Archivo (Latin, weights 400 to 800, widths 100 to 125%) from Fontsource 5.3.1 is
 `src/fonts/` under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`), so the page loads nothing
 from other hosts. Icons are inline SVG from Lucide (ISC license). `public/world.svg` is drawn from
 Natural Earth land data (public domain) via the world-atlas package, in an Equal Earth projection.
+`public/steam-download-region-map.svg` uses the same data, with its labels drawn as outlines. Redraw
+it when a region in `shared/steam.json` changes.
 
 See `AGENTS.md` for how we write code here.
 
