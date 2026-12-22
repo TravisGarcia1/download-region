@@ -214,5 +214,10 @@ strangers. Write for someone who knows the code but none of our chats.
   routes `/api/servers` and `*.steamcontent.com`. Desktop tests read fixtures, never
   a real Steam folder. Live checks against Steam are manual and on purpose, never in CI.
 - **Every PR gets a Netlify deploy preview**: that is the place for a real run
-  against Steam before merging. Production deploys only from `main`.
+  against Steam before merging. Merging to `main` builds a branch deploy, not the
+  live site.
+- **The live site publishes from `release`, not `main`.** Commit nothing to `release`
+  directly: fast-forward it to `main` with the commands under Deploy in the README.
+  Batch merged changes and publish at most about 10 times a month. Each publish costs
+  15 Netlify credits of 300 a month, and the site pauses when they run out.
 - Dependabot opens grouped weekly update PRs; they go through CI like any other.
