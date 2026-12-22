@@ -12,8 +12,26 @@ const paris = {
   load: 30,
   hosts: ["cache1-par1.steamcontent.com"],
 };
-const pingDelayMs: Record<string, number> = { ord1: 120, lhr1: 20, syd1: 250, par1: 300 };
-const chunkDelayMs: Record<string, number> = { ord1: 10, lhr1: 1100, syd1: 1200, par1: 10 };
+const tokyo = {
+  cell: 32,
+  name: "Japan - Tokyo",
+  load: 30,
+  hosts: ["cache1-tyo1.steamcontent.com"],
+};
+const pingDelayMs: Record<string, number> = {
+  ord1: 120,
+  lhr1: 20,
+  syd1: 250,
+  par1: 300,
+  tyo1: 350,
+};
+const chunkDelayMs: Record<string, number> = {
+  ord1: 10,
+  lhr1: 1100,
+  syd1: 1200,
+  par1: 10,
+  tyo1: 1200,
+};
 
 async function mockSteam(page: Page, listed = regions): Promise<void> {
   await page.route("**/api/servers", (route) =>
@@ -50,6 +68,16 @@ test("gives every region a short download and the 3 fastest a full test", async 
   await expect(page.locator("#rest li:not([aria-hidden])")).toHaveText([
     /Australia - Sydney\s*\d+ Mbps/,
   ]);
+});
+
+test("downloads from several regions at once when the line has room", async ({ page }) => {
+  await mockSteam(page, [...regions, tokyo]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  const downloading = page.locator("#rest li", { hasText: "Downloading…" });
+  await expect(downloading).toHaveText([/Australia - Sydney/, /Japan - Tokyo/], {
+    timeout: 20_000,
+  });
 });
 
 test("ranks by response time when Steam's test files are missing", async ({ page }) => {

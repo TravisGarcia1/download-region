@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { average, bytesBetween, isStable, summarize, type Transfer } from "./speed";
+import { average, bytesBetween, isStable, regionsAtOnce, summarize, type Transfer } from "./speed";
 
 const MB = 1_000_000;
 const t = (start: number, end: number, bytes = MB): Transfer => ({ start, end, bytes });
@@ -74,5 +74,18 @@ describe("average", () => {
 
   it("has no reading without finished chunks", () => {
     expect(average([], 1000)).toBeUndefined();
+  });
+});
+
+describe("regionsAtOnce", () => {
+  it("tests one region at a time until the line shows room for more", () => {
+    expect(regionsAtOnce(0)).toBe(1);
+    expect(regionsAtOnce(49)).toBe(1);
+  });
+
+  it("adds regions as the line gets faster, up to 4", () => {
+    expect(regionsAtOnce(50)).toBe(2);
+    expect(regionsAtOnce(80)).toBe(3);
+    expect(regionsAtOnce(900)).toBe(4);
   });
 });

@@ -24,6 +24,7 @@ import {
   type RegionResult,
 } from "./rank";
 import { REGIONS, SPEED_REGIONS, type Region } from "./regions";
+import { regionsAtOnce } from "./speed";
 import { setUpThemeSwitch } from "./theme";
 import { setUpSimpleSwitch } from "./view";
 
@@ -170,6 +171,26 @@ function downloadProgress(done: number, total: number): number {
   return total === 0 ? 1 : PING_SHARE + (done / total) * (1 - PING_SHARE);
 }
 
+async function sampleTogether(group: readonly RegionResult[]): Promise<number> {
+  const speeds = new Map<number, number>();
+  const total = () => [...speeds.values()].reduce((sum, mbps) => sum + mbps, 0);
+  await Promise.all(
+    group.map(async (r) => {
+      const { cell } = r.region;
+      const showSpeed = (mbps: number) => {
+        speeds.set(cell, mbps);
+        readout.textContent = String(total());
+      };
+      updateRow(cell, { state: "sampling" });
+      const speed = await downloadSpeed(r.region, showSpeed, SHORT_TEST);
+      r.shortMbps = speed?.mbps;
+      if (speed) showSpeed(speed.mbps);
+      updateRow(cell, { state: "done", shortMbps: r.shortMbps });
+    }),
+  );
+  return total();
+}
+
 async function measure(size: TestSize): Promise<RegionResult[]> {
   setProgress("Getting Steam's server list", 0);
   setReadout("0", `of ${String(REGIONS.length)} regions timed`);
@@ -188,23 +209,16 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
   if (sampled.length > 0) {
     announce.textContent = `Downloading a little from ${String(sampled.length)} regions.`;
   }
-  for (const [i, r] of sampled.entries()) {
+  // Quickest to answer first, so regions that share the line are about equally far away and
+  // compete on even terms.
+  let lineMbps = 0;
+  for (let next = 0; next < sampled.length;) {
+    const group = sampled.slice(next, next + regionsAtOnce(lineMbps));
     setProgress("Downloading from every region", downloadProgress(doneMs, totalMs));
-    setReadout(
-      "0",
-      `Mbps from ${r.region.name}, region ${String(i + 1)} of ${String(sampled.length)}`,
-    );
-    updateRow(r.region.cell, { state: "sampling" });
-    const speed = await downloadSpeed(
-      r.region,
-      (mbps) => {
-        readout.textContent = String(mbps);
-      },
-      SHORT_TEST,
-    );
-    r.shortMbps = speed?.mbps;
-    updateRow(r.region.cell, { state: "done", shortMbps: r.shortMbps });
-    doneMs += SHORT_TEST.maxMs;
+    setReadout("0", `Mbps, ${String(next)} of ${String(sampled.length)} regions done`);
+    lineMbps = Math.max(lineMbps, await sampleTogether(group));
+    next += group.length;
+    doneMs += group.length * SHORT_TEST.maxMs;
   }
   const candidates = pickForFullTest(sampled, SPEED_REGIONS);
   for (const [i, r] of candidates.entries()) {

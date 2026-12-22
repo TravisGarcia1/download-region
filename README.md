@@ -26,8 +26,10 @@ Steam: it switches when it starts. Odd result?
    connection, and ranks regions by median response time.
 3. Every region that answered gets a short download of real public game-content chunks (known
    sizes, listed in `shared/steam.json`): up to 10 MB or 2 seconds. A download starts with 6
-   requests in flight and adds more, up to 48, while chunks still finish quickly.
-4. The 3 regions with the fastest short download get the full test. Short speeds within 15% of
+   requests in flight and adds more, up to 48, while chunks still finish quickly. The quickest
+   region to answer goes first and alone. Its speed then decides how many regions download at
+   once: up to 4, as long as the line has about 25 Mbps for each.
+4. The 3 regions with the fastest short download get the full test, one at a time. Short speeds within 15% of
    the fastest count as a tie and go to the quickest to answer. The full test stops once the speed
    holds steady, or at 50 MB or 6 seconds per region (the heavier test: 150 MB or 10 seconds).
    Speeds within 15% of the top count as a tie, and the quickest-answering of those is

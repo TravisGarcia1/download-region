@@ -3,7 +3,6 @@ import { CHUNKS, type RegionServers } from "./regions";
 import { MIN_MS, average, isStable, summarize, type Transfer } from "./speed";
 
 const PING_SAMPLES = 4;
-const PING_CONCURRENCY = 3;
 const REQUEST_TIMEOUT_MS = 5000;
 // A 230 KB chunk takes about one round trip, so too few requests in flight leave a fast line idle
 // and the test ranks distance instead of speed. Too many on a slow line split it so thin that
@@ -94,17 +93,14 @@ export async function pingAll(
   regions: readonly RegionServers[],
   onProgress: (done: number, result: RegionResult) => void,
 ): Promise<RegionResult[]> {
-  const results: RegionResult[] = [];
-  const queue = [...regions];
-  const worker = async () => {
-    for (let region = queue.shift(); region; region = queue.shift()) {
+  let done = 0;
+  return Promise.all(
+    regions.map(async (region) => {
       const result = await pingRegion(region);
-      results.push(result);
-      onProgress(results.length, result);
-    }
-  };
-  await Promise.all(Array.from({ length: PING_CONCURRENCY }, worker));
-  return results;
+      onProgress(++done, result);
+      return result;
+    }),
+  );
 }
 
 const WARM_UP_BYTES = CHUNKS.reduce((sum, c) => sum + c.bytes, 0);
