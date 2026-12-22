@@ -68,9 +68,20 @@ async function load(
 
 const unique = (url: string) => `${url}?t=${crypto.randomUUID()}`;
 
+async function connect(region: RegionServers): Promise<string | undefined> {
+  for (const host of region.hosts) {
+    try {
+      await load(unique(`https://${host}/`));
+      return host;
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
+}
+
 async function pingHost(host: string): Promise<number | undefined> {
   try {
-    await load(unique(`https://${host}/`));
     const samples: number[] = [];
     for (let i = 0; i < PING_SAMPLES; i++) {
       samples.push((await load(unique(`https://${host}/`))).duration);
@@ -81,22 +92,21 @@ async function pingHost(host: string): Promise<number | undefined> {
   }
 }
 
-async function pingRegion(region: RegionServers): Promise<RegionResult> {
-  for (const host of region.hosts) {
-    const pingMs = await pingHost(host);
-    if (pingMs !== undefined) return { region, pingMs: Math.round(pingMs), mbps: undefined };
-  }
-  return { region, pingMs: undefined, mbps: undefined };
-}
-
+// Opening many connections at once adds about 10 ms to every answer, so all of them are open
+// before any region is timed.
 export async function pingAll(
   regions: readonly RegionServers[],
   onProgress: (done: number, result: RegionResult) => void,
 ): Promise<RegionResult[]> {
+  const connected = await Promise.all(
+    regions.map(async (region) => ({ region, host: await connect(region) })),
+  );
   let done = 0;
   return Promise.all(
-    regions.map(async (region) => {
-      const result = await pingRegion(region);
+    connected.map(async ({ region, host }) => {
+      const ms = host === undefined ? undefined : await pingHost(host);
+      const pingMs = ms === undefined ? undefined : Math.round(ms);
+      const result: RegionResult = { region, pingMs, mbps: undefined };
       onProgress(++done, result);
       return result;
     }),
