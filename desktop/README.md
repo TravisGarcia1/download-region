@@ -70,8 +70,8 @@ None of this is documented by Valve, so a Steam update could change it.
 5. It recommends a switch only when another region is at least 25% faster than the current one in
    the same run. While Steam is closed the app may switch on its own. While Steam is open it asks
    first, because switching restarts Steam. It never interrupts a running game.
-   A speed marked "+" hit the data limit and counts the ramp-up, so a current region with one is
-   compared only with another "+" speed.
+   A speed marked "+" hit the data limit and counts the ramp-up, which costs a farther region more.
+   So it leaves a current region with one only for another "+" region that doesn't answer sooner.
 
 How it changes the setting:
 

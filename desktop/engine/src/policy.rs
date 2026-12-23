@@ -1,6 +1,7 @@
 use std::cmp::Ordering;
 
 use crate::content_log::LogSummary;
+use crate::measure::Speed;
 use crate::survey::RegionResult;
 
 // Back-to-back runs on one line differ by up to about 25% (measured for the website on
@@ -65,23 +66,23 @@ pub fn ranked(results: &[RegionResult]) -> Vec<&RegionResult> {
 // is the user's call: switch silently only while Steam is closed, offer otherwise, and never
 // interrupt a game.
 pub fn decide(current: u32, results: &[RegionResult], state: SteamState) -> Action {
-    let Some(now) = results
+    let Some((here, now)) = results
         .iter()
         .find(|r| r.cell == current)
-        .and_then(|r| r.speed)
+        .and_then(|r| Some((r, r.speed?)))
     else {
         return Action::Keep;
     };
+    // A capped reading counts the ramp-up, which costs a farther region more, and an uncapped one
+    // leaves it out. Only a capped region that is no closer can't look faster than it is.
+    let comparable = |r: &RegionResult, s: Speed| !now.capped || (s.capped && r.ping >= here.ping);
     let Some((best, speed)) = ranked(results)
         .into_iter()
-        .find_map(|r| r.speed.map(|speed| (r.cell, speed)))
+        .find_map(|r| r.speed.filter(|&s| comparable(r, s)).map(|s| (r.cell, s)))
     else {
         return Action::Keep;
     };
-    // A capped reading counts the ramp-up and an uncapped one leaves it out, so an uncapped
-    // region can look faster than a capped one without being so.
-    let comparable = speed.capped || !now.capped;
-    if best == current || !comparable || speed.mbps < now.mbps * SWITCH_GAIN {
+    if best == current || speed.mbps < now.mbps * SWITCH_GAIN {
         return Action::Keep;
     }
     match state {
@@ -100,7 +101,6 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::measure::Speed;
 
     fn region(cell: u32, ping_ms: u64, mbps: Option<f64>) -> RegionResult {
         RegionResult {
@@ -221,5 +221,21 @@ mod tests {
             SteamState::Idle
         );
         assert_eq!(steam_state(true, None), SteamState::Unknown);
+    }
+
+    #[test]
+    fn keeps_a_capped_region_when_the_faster_one_is_closer() {
+        let results = [capped(1, 10, 240.0), capped(31, 50, 150.0)];
+        assert_eq!(decide(31, &results, SteamState::Closed), Action::Keep);
+    }
+
+    #[test]
+    fn looks_past_regions_it_cannot_compare() {
+        let results = [
+            region(1, 10, Some(230.0)),
+            capped(65, 24, 200.0),
+            capped(31, 50, 260.0),
+        ];
+        assert_eq!(decide(65, &results, SteamState::Closed), Action::Apply(31));
     }
 }
