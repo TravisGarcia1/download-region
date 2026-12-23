@@ -72,15 +72,21 @@ pub fn decide(current: u32, results: &[RegionResult], state: SteamState) -> Acti
     else {
         return Action::Keep;
     };
-    let Some(best) = ranked(results).into_iter().find(|r| r.speed.is_some()) else {
+    let Some((best, speed)) = ranked(results)
+        .into_iter()
+        .find_map(|r| r.speed.map(|speed| (r.cell, speed)))
+    else {
         return Action::Keep;
     };
-    if best.cell == current || now.capped || speed_of(best) < now.mbps * SWITCH_GAIN {
+    // A capped reading counts the ramp-up and an uncapped one leaves it out, so an uncapped
+    // region can look faster than a capped one without being so.
+    let comparable = speed.capped || !now.capped;
+    if best == current || !comparable || speed.mbps < now.mbps * SWITCH_GAIN {
         return Action::Keep;
     }
     match state {
-        SteamState::Closed => Action::Apply(best.cell),
-        SteamState::Idle | SteamState::Downloading => Action::Offer(best.cell),
+        SteamState::Closed => Action::Apply(best),
+        SteamState::Idle | SteamState::Downloading => Action::Offer(best),
         SteamState::Playing | SteamState::Unknown => Action::Keep,
     }
 }
@@ -110,6 +116,13 @@ mod tests {
         }
     }
 
+    fn capped(cell: u32, ping_ms: u64, mbps: f64) -> RegionResult {
+        RegionResult {
+            speed: Some(Speed { mbps, capped: true }),
+            ..region(cell, ping_ms, None)
+        }
+    }
+
     fn cells(results: &[&RegionResult]) -> Vec<u32> {
         results.iter().map(|r| r.cell).collect()
     }
@@ -136,16 +149,11 @@ mod tests {
 
     #[test]
     fn ranks_readings_that_hit_the_data_limit_by_their_speed() {
-        let mut results = [
-            region(1, 10, Some(142.0)),
-            region(65, 30, Some(190.0)),
-            region(31, 50, Some(203.0)),
+        let results = [
+            capped(1, 10, 142.0),
+            capped(65, 30, 190.0),
+            capped(31, 50, 203.0),
         ];
-        for result in &mut results {
-            if let Some(speed) = &mut result.speed {
-                speed.capped = true;
-            }
-        }
         assert_eq!(cells(&ranked(&results)), [65, 31, 1]);
     }
 
@@ -164,16 +172,11 @@ mod tests {
 
     #[test]
     fn switches_past_a_closer_capped_region_to_a_clearly_faster_one() {
-        let mut results = [
+        let results = [
             region(1, 10, Some(120.0)),
-            region(65, 30, Some(142.0)),
-            region(31, 50, Some(203.0)),
+            capped(65, 30, 142.0),
+            capped(31, 50, 203.0),
         ];
-        for result in &mut results[1..] {
-            if let Some(speed) = &mut result.speed {
-                speed.capped = true;
-            }
-        }
         assert_eq!(decide(1, &results, SteamState::Closed), Action::Apply(31));
         assert_eq!(decide(1, &results, SteamState::Idle), Action::Offer(31));
     }
@@ -186,15 +189,20 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_region_when_its_own_reading_is_missing_or_capped() {
+    fn keeps_the_region_when_its_own_reading_is_missing() {
         let results = [region(1, 10, None), region(31, 50, Some(240.0))];
         assert_eq!(decide(1, &results, SteamState::Closed), Action::Keep);
-        let mut capped = [region(1, 10, Some(150.0)), region(31, 50, Some(240.0))];
-        capped[0].speed = Some(Speed {
-            mbps: 150.0,
-            capped: true,
-        });
-        assert_eq!(decide(1, &capped, SteamState::Closed), Action::Keep);
+    }
+
+    #[test]
+    fn leaves_a_capped_region_only_for_a_clearly_faster_capped_one() {
+        let faster = [capped(1, 10, 150.0), capped(31, 50, 240.0)];
+        assert_eq!(decide(1, &faster, SteamState::Closed), Action::Apply(31));
+        assert_eq!(decide(1, &faster, SteamState::Idle), Action::Offer(31));
+        let close = [capped(1, 10, 150.0), capped(31, 50, 185.0)];
+        assert_eq!(decide(1, &close, SteamState::Closed), Action::Keep);
+        let uncapped = [capped(1, 10, 150.0), region(31, 50, Some(240.0))];
+        assert_eq!(decide(1, &uncapped, SteamState::Closed), Action::Keep);
     }
 
     #[test]
