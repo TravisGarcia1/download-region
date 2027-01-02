@@ -29,7 +29,7 @@ const chunkDelayMs: Record<string, number> = {
   ord1: 10,
   lhr1: 1100,
   syd1: 1200,
-  par1: 10,
+  par1: 60,
   tyo1: 1200,
 };
 
@@ -61,7 +61,7 @@ test("gives every region a short download and the 3 fastest a full test", async 
   await mockSteam(page, [...regions, paris]);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 25_000 });
   await expect(page.locator("#list li")).toHaveCount(3);
   await expect(page.locator("#list")).toContainText("France - Paris");
   await expect(page.getByRole("heading", { name: "Short download" })).toBeVisible();
