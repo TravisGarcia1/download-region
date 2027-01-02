@@ -146,6 +146,7 @@ fn show(app: &AppHandle) {
             .title("Download Region")
             .inner_size(460.0, 720.0)
             .min_inner_size(360.0, 520.0)
+            .prevent_overflow()
             .center()
             .build();
     }
