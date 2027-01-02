@@ -282,12 +282,22 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
   return ranked;
 }
 
+// A phone that turns its screen off mid-test slows or stops the downloads.
+async function keepScreenOn(): Promise<WakeLockSentinel | undefined> {
+  try {
+    return await navigator.wakeLock.request("screen");
+  } catch {
+    return undefined;
+  }
+}
+
 let lastSize = QUICK_TEST;
 
 async function run(size: TestSize): Promise<void> {
   lastSize = size;
   show("running");
   status.focus();
+  const screenLock = await keepScreenOn();
   try {
     const ranked = await measure(size);
     const top = ranked[0];
@@ -311,6 +321,8 @@ async function run(size: TestSize): Promise<void> {
         : "Couldn't reach Steam's server list. Try again in a minute.";
     show("error");
     el("error-text").focus();
+  } finally {
+    void screenLock?.release();
   }
 }
 

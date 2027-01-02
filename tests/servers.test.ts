@@ -122,6 +122,26 @@ describe("handler", () => {
     expect(body.regions).toHaveLength(REGIONS.length);
     expect(body.chunksOk).toBe(true);
     expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("s-maxage=300");
+    expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("stale-while-revalidate=86400");
+  });
+
+  it("keeps a list with a failed region only briefly", async () => {
+    const [failing] = REGIONS;
+    if (!failing) throw new Error("no regions");
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = steam(realSize);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        url.endsWith(`cell_id=${String(failing.cell)}`)
+          ? Promise.resolve(new Response(null, { status: 503 }))
+          : answers(url, init),
+      ),
+    );
+    const res = await handler(request());
+    const body = (await res.json()) as { regions: unknown[] };
+    expect(body.regions).toHaveLength(REGIONS.length - 1);
+    expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("stale-while-revalidate=600");
   });
 
   it("leaves out regions whose servers lack the test chunks", async () => {

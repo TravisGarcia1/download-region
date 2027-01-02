@@ -160,6 +160,25 @@ test("offers the heavier test when the quick test hits its data limit", async ({
   await expect(page.locator("#capped-note")).toBeHidden();
 });
 
+test("keeps the screen on only while the test runs", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.wakeLock.request = () => {
+      document.documentElement.dataset.screen = "kept on";
+      const release = () => {
+        document.documentElement.dataset.screen = "released";
+        return Promise.resolve();
+      };
+      return Promise.resolve(Object.assign(new EventTarget(), { release }) as WakeLockSentinel);
+    };
+  });
+  await mockSteam(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-screen", "kept on");
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 25_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-screen", "released");
+});
+
 test("shows a clear error when the server list is down", async ({ page }) => {
   await page.route("**/api/servers", (route) => route.fulfill({ status: 502, json: {} }));
   await page.goto("/");
