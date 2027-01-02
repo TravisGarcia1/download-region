@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nextCheck, ping, speed, updateNote, when } from "./format";
+import { nextCheck, ping, rankingNote, speed, updateNote, when } from "./format";
 import type { Settings, View } from "./view";
 
 const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12 };
@@ -41,6 +41,18 @@ describe("ping", () => {
   it("leaves the cell empty without a reading", () => {
     expect(ping(row)).toBe("12 ms");
     expect(ping({ ...row, pingMs: null })).toBe("");
+  });
+});
+
+describe("rankingNote", () => {
+  const closer = { ...row, mbps: 190, pingMs: 12 };
+  const faster = { ...row, cell: 31, name: "US - Seattle", mbps: 200, pingMs: 50 };
+
+  it("says why a region beats one with a higher speed", () => {
+    expect(rankingNote([closer, faster])).toBe(
+      "US - Chicago goes first. It's about as fast as US - Seattle and responds sooner.",
+    );
+    expect(rankingNote([faster, closer])).toBe("Fastest first.");
   });
 });
 

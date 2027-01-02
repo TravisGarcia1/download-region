@@ -9,6 +9,13 @@ export function ping(row: Row): string {
   return row.pingMs === null ? "" : `${row.pingMs.toString()} ms`;
 }
 
+export function rankingNote(rows: readonly Row[]): string {
+  const [first] = rows;
+  const fastest = [...rows].sort((a, b) => (b.mbps ?? 0) - (a.mbps ?? 0))[0];
+  if (!first || !fastest || first.cell === fastest.cell) return "Fastest first.";
+  return `${first.name} goes first. It's about as fast as ${fastest.name} and responds sooner.`;
+}
+
 export function steamStatus(view: View): string {
   switch (view.steam) {
     case "missing":

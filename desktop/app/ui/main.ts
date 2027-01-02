@@ -1,4 +1,4 @@
-import { nextCheck, ping, speed, steamStatus, updateNote, when } from "./format";
+import { nextCheck, ping, rankingNote, speed, steamStatus, updateNote, when } from "./format";
 import {
   type Row,
   type Settings,
@@ -178,7 +178,7 @@ function renderResults(view: View, now: Date): void {
     return;
   }
   ui.resultsTitle.textContent = `Last check ${when(view.last.at, now)}`;
-  ui.resultsNote.textContent = deferredNote(view) ?? resultsNote(view.last.duringDownload);
+  ui.resultsNote.textContent = deferredNote(view) ?? resultsNote(view.last);
   board(view.last.rows, view.last.current ?? undefined, true);
 }
 
@@ -215,10 +215,10 @@ function deferredNote(view: View): string | undefined {
   return `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
 }
 
-function resultsNote(duringDownload: boolean): string {
+function resultsNote({ duringDownload, rows }: NonNullable<View["last"]>): string {
   return duringDownload
     ? "Steam was downloading during this check, so these speeds may be lower than your connection's full speed."
-    : "Fastest first. When speeds are within 15% of each other, the lower ping goes first.";
+    : rankingNote(rows);
 }
 
 function board(rows: Row[], current: number | undefined, ranked: boolean): void {
