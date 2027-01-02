@@ -4,6 +4,7 @@ mod checker;
 mod commands;
 mod core;
 mod memory;
+mod network;
 mod package;
 mod plan;
 mod settings;
@@ -29,7 +30,11 @@ pub const WINDOW: &str = "main";
 fn main() {
     let background = std::env::args().any(|arg| arg == BACKGROUND) || package::started_at_sign_in();
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|arg| arg == BACKGROUND) {
+                show(app);
+            }
+        }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
@@ -146,6 +151,7 @@ fn show(app: &AppHandle) {
             .title("Download Region")
             .inner_size(460.0, 720.0)
             .min_inner_size(360.0, 520.0)
+            .prevent_overflow()
             .center()
             .build();
     }

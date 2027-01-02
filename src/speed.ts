@@ -7,6 +7,10 @@ export interface Transfer {
 export const RAMP_MS = 1000;
 export const MIN_MS = 3000;
 const STABLE_RATIO = 0.1;
+const MAX_REGIONS_AT_ONCE = 4;
+// Regions that download together share the line. With less room than this each, a slow line would
+// make a good region and a poor one read the same, and its chunks could time out.
+const MBPS_PER_REGION = 25;
 
 const toMbps = (bytes: number, ms: number) => Math.round((bytes * 8) / ms / 1000);
 
@@ -43,4 +47,8 @@ export function average(transfers: readonly Transfer[], until: number): number |
   if (until <= 0) return undefined;
   const total = transfers.reduce((sum, t) => (t.end <= until ? sum + t.bytes : sum), 0);
   return total > 0 ? toMbps(total, until) : undefined;
+}
+
+export function regionsAtOnce(lineMbps: number): number {
+  return Math.min(MAX_REGIONS_AT_ONCE, Math.max(1, Math.floor(lineMbps / MBPS_PER_REGION)));
 }

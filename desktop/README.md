@@ -10,7 +10,8 @@ window, and `download-region.exe` is a command-line test tool built on the same 
   Quit in the tray menu stops it.
 - Checks a few minutes after it starts, then every 12 hours by default (6 hours, daily or only
   when asked are the other choices). A scheduled check waits 15 minutes while Steam downloads, a
-  game runs, or Steam's log cannot be read.
+  game runs, Steam's log cannot be read, or Windows marks the connection as metered. It also tries
+  again after 15 minutes when no region answers, as right after the PC wakes up.
 - When a region tests at least 25% faster, the setting "When a region tests at least 25% faster"
   decides what happens:
   - Switch if Steam is closed, otherwise ask me (the default): while Steam is closed it switches
@@ -70,6 +71,8 @@ None of this is documented by Valve, so a Steam update could change it.
 5. It recommends a switch only when another region is at least 25% faster than the current one in
    the same run. While Steam is closed the app may switch on its own. While Steam is open it asks
    first, because switching restarts Steam. It never interrupts a running game.
+   A speed marked "+" hit the data limit and counts the ramp-up, which costs a farther region more.
+   So it leaves a current region with one only for another "+" region that doesn't answer sooner.
 
 How it changes the setting:
 

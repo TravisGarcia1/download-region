@@ -9,8 +9,7 @@
       content="Download Region has no accounts, no cookies and no trackers. What the site, its host and Steam's servers see when you run the test, and what the Windows app reads on your PC."
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#1b2838" />
     <link rel="canonical" href="https://downloadregion.com/privacy/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
@@ -20,56 +19,11 @@
   <body>
     <a href="#main" class="skip">Skip to the page</a>
 
-    <header class="wrap flex h-16 items-center justify-between sm:h-19">
-      <a href="/" class="brand" translate="no">Download Region</a>
-      <div class="flex items-center gap-1.5 sm:gap-4">
-        <a href="/" class="link max-sm:hidden!">Run the test</a>
-        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
-          <span>Simple<span class="max-sm:hidden"> view</span></span>
-          <span class="switch-track" aria-hidden="true"></span>
-        </button>
-        <button
-          id="theme"
-          type="button"
-          class="theme"
-          aria-label="Dark theme"
-          aria-pressed="false"
-          title="Switch to dark theme"
-        >
-          <svg
-            class="icon sun"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-            />
-          </svg>
-          <svg
-            class="icon moon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-          </svg>
-        </button>
-      </div>
-    </header>
+    <!-- site header -->
 
     <main id="main" class="wrap doc">
       <h1>Privacy</h1>
-      <p class="updated">Last updated December 18, 2026</p>
+      <p class="updated">Last updated January 2, 2027</p>
 
       <p class="lede">
         <span translate="no">Download Region</span> has no accounts, no cookies, no ads and no
@@ -139,9 +93,10 @@
       <p>
         If you switch between the light and dark theme, your browser saves that choice in its local
         storage as <code translate="no">theme</code>, so the page looks the same next time. If you
-        turn on Simple view, it saves that as <code translate="no">view</code> the same way. Neither
-        leaves your device, and clearing this site's data removes both. The site sets no cookies and
-        does not fingerprint your browser.
+        turn on Simple view or Map view, it saves that as <code translate="no">view</code> or
+        <code translate="no">picture</code> the same way. None of it leaves your device, and
+        clearing this site's data removes it. The site sets no cookies and does not fingerprint your
+        browser.
       </p>
 
       <h2>The Windows app</h2>
@@ -246,20 +201,7 @@
       </p>
     </main>
 
-    <footer class="wrap">
-      <div
-        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
-      >
-        <span translate="no">Download Region</span>
-        <nav aria-label="More pages" class="flex flex-wrap gap-x-5">
-          <a href="/slow-steam-downloads/" class="foot-link">Slow downloads</a>
-          <a href="/privacy/" class="foot-link" aria-current="page">Privacy</a>
-          <a href="/terms/" class="foot-link">Terms</a>
-          <a href="https://ko-fi.com/downloadregion" class="foot-link">Leave a tip</a>
-        </nav>
-        <span>Not affiliated with Valve or Steam.</span>
-      </div>
-    </footer>
+    <!-- site footer -->
 
     <script type="module" src="/src/page.ts"></script>
   </body>

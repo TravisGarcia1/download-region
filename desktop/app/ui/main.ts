@@ -110,7 +110,7 @@ function renderSettings(view: View): void {
   ui.heavier.checked = settings.heavierTest;
   ui.startup.checked = settings.startWithWindows;
   const megabytes = settings.heavierTest ? "840" : "440";
-  ui.dataNote.textContent = `Each check downloads up to ${megabytes}\u00a0MB. Automatic checks wait while Steam downloads or a game runs.`;
+  ui.dataNote.textContent = `Each check downloads up to about ${megabytes}\u00a0MB. Automatic checks wait while Steam downloads, while a game runs and on metered connections.`;
   const original = view.original;
   ui.original.hidden = original === null;
   if (!original) return;
@@ -124,7 +124,7 @@ function renderSettings(view: View): void {
 }
 
 function renderOffer(view: View, now: Date): void {
-  const offer = view.offer?.fresh ? view.offer : null;
+  const offer = view.offer;
   const switching = view.activity.kind === "switching";
   const open =
     offer !== null && (!offer.deferred || switching) && view.activity.kind !== "checking";
@@ -211,7 +211,7 @@ function step(text: string): HTMLLIElement {
 
 function deferredNote(view: View): string | undefined {
   const offer = view.offer;
-  if (!offer?.deferred || !offer.fresh) return undefined;
+  if (!offer?.deferred) return undefined;
   return `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
 }
 
@@ -253,7 +253,9 @@ function oneOf<T extends string>(choices: readonly T[], value: string): T | unde
 }
 
 function change(update: Partial<Settings>): void {
-  if (latest) void call("set_settings", { settings: { ...latest.settings, ...update } });
+  if (!latest) return;
+  latest.settings = { ...latest.settings, ...update };
+  void call("set_settings", { settings: latest.settings });
 }
 
 ui.check.addEventListener("click", () => void call("check_now"));

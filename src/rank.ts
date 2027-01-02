@@ -10,7 +10,7 @@ export interface RegionResult {
 
 const TIE_MS = 5;
 // Back-to-back runs on one line differed by up to about 25%, so speeds within 15% count as equal.
-const SPEED_TIE = 0.85;
+export const SPEED_TIE = 0.85;
 
 export function median(values: readonly number[]): number | undefined {
   if (values.length === 0) return undefined;
@@ -50,7 +50,7 @@ export function pickForFullTest(results: readonly RegionResult[], count: number)
 export function sameSpeedAsTop(results: readonly RegionResult[]): RegionResult[] {
   const measured = rankByPing(results).filter((r) => r.mbps !== undefined);
   const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));
-  return measured.filter((r) => r.capped === true || (r.mbps ?? 0) >= top * SPEED_TIE);
+  return measured.filter((r) => (r.mbps ?? 0) >= top * SPEED_TIE);
 }
 
 export function rankRegions(results: readonly RegionResult[]): RegionResult[] {

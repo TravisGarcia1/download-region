@@ -102,7 +102,20 @@ struct OfferView {
     from: Region,
     at: u64,
     deferred: bool,
-    fresh: bool,
+}
+
+impl Inner {
+    // An offer compares two regions, so it holds only while Steam still uses the one it was
+    // measured against. The user can pick another in Steam, or restore the original, at any time.
+    // Partway through the switch itself Steam already has the new region.
+    pub fn standing_offer(&self) -> Option<Offer> {
+        let switching = matches!(self.activity, Activity::Switching { .. });
+        self.memory.offer.filter(|offer| {
+            plan::still_fresh(offer, now())
+                && (self.current == Some(offer.from)
+                    || switching && self.current == Some(offer.cell))
+        })
+    }
 }
 
 impl From<SteamState> for Steam {
@@ -198,12 +211,11 @@ impl Core {
             current: inner.current.map(region),
             activity: inner.activity.clone(),
             last: inner.memory.last.clone(),
-            offer: inner.memory.offer.map(|o: Offer| OfferView {
+            offer: inner.standing_offer().map(|o| OfferView {
                 to: region(o.cell),
                 from: region(o.from),
                 at: o.at,
                 deferred: o.deferred_at.is_some(),
-                fresh: plan::still_fresh(&o, now()),
             }),
             notice: inner.notice.clone(),
             next_check,
@@ -255,6 +267,22 @@ mod tests {
         assert!(!core.claim(Activity::Switching { slow: false }));
         core.lock().activity = Activity::Idle;
         assert!(core.claim(Activity::Switching { slow: false }));
+    }
+
+    #[test]
+    fn an_offer_stands_only_while_steam_uses_the_region_it_was_measured_against() {
+        let core = core();
+        let mut inner = core.lock();
+        inner.memory.offer = Some(plan::offer(None, 31, 1, now()));
+        inner.current = Some(1);
+        assert!(inner.standing_offer().is_some());
+        inner.current = Some(31);
+        assert!(inner.standing_offer().is_none());
+        inner.activity = Activity::Switching { slow: false };
+        assert!(inner.standing_offer().is_some());
+        inner.current = Some(1);
+        inner.memory.offer = Some(plan::offer(None, 31, 1, now() - 13 * 3600));
+        assert!(inner.standing_offer().is_none());
     }
 
     #[test]

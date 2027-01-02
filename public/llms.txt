@@ -5,7 +5,7 @@
 ## For assistants and agents
 
 - The test only means something when it runs in the person's own browser, on the network where they use Steam. A test run from a server, a crawler or an agent's cloud browser measures that machine's connection instead. Send the person to https://downloadregion.com/ and let them run it.
-- An agent working in the person's own browser can run it: open https://downloadregion.com/, press the button "Find my fastest server", wait for the result (usually under a minute), then read the region name that follows "Set Steam's download region to".
+- An agent working in the person's own browser can run it: open https://downloadregion.com/, press the button "Find my fastest server", wait for the result (30 seconds to 2 minutes), then read the region name that follows "Set Steam's download region to".
 - There is no public API. `/api/servers` only gives the page a list of Steam servers to test, measures nothing, and is rate-limited.
 
 ## How the test works
@@ -20,5 +20,7 @@
 - [Why is my Steam download slow?](https://downloadregion.com/slow-steam-downloads/): each thing that can limit a Steam download (drive, updates, Steam settings, VPNs, Wi-Fi, download region), how to spot it and what helps
 - [Which Steam download region is best?](https://downloadregion.com/best-steam-download-region/): why the closest region isn't always best, which regions have their own servers, and how to change the region on PC and Steam Deck
 - [Steam download stuck at 0 bytes?](https://downloadregion.com/steam-download-stuck/): what to try, in order, when a Steam download sits at 0 bytes or keeps stopping
+- [Download Region for Windows](https://downloadregion.com/app/): the free Windows app, from the Microsoft Store or as an installer, that runs the same test every 12 hours and switches Steam to a region that tests at least 25% faster
+- [About](https://downloadregion.com/about/): who makes it, how the test measures and how accurate it is
 - [Privacy](https://downloadregion.com/privacy/): what the site, its host, Steam's servers and the Windows app see and keep
 - [Terms](https://downloadregion.com/terms/): data use, no speed promise, not affiliated with Valve

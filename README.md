@@ -26,8 +26,12 @@ Steam: it switches when it starts. Odd result?
    connection, and ranks regions by median response time.
 3. Every region that answered gets a short download of real public game-content chunks (known
    sizes, listed in `shared/steam.json`): up to 10 MB or 2 seconds. A download starts with 6
-   requests in flight and adds more, up to 48, while chunks still finish quickly.
-4. The 3 regions with the fastest short download get the full test. Short speeds within 15% of
+   requests in flight and adds more, up to 48, while chunks still finish quickly. The quickest
+   region to answer goes first and alone. Its speed then decides how many regions download at
+   once: up to 4, as long as the line has about 25 Mbps for each. Regions that share the line get
+   up to 6 MB. Their speeds depend on which regions they shared with, so the fastest 10 of them
+   get the short download again, alone.
+4. The 3 regions with the fastest short download, measured alone, get the full test, one at a time. Short speeds within 15% of
    the fastest count as a tie and go to the quickest to answer. The full test stops once the speed
    holds steady, or at 50 MB or 6 seconds per region (the heavier test: 150 MB or 10 seconds).
    Speeds within 15% of the top count as a tie, and the quickest-answering of those is
@@ -56,9 +60,36 @@ npm run lint && npm run typecheck && npm run format:check
 
 ## Deploy
 
+`main` is the working branch: each merge builds a Netlify branch deploy, which costs no credits
+and leaves the live site alone. downloadregion.com is published from the `release` branch, which
+only ever fast-forwards to a commit already on `main`. Each publish needs Travis's go. To publish,
+once the checks on `main` pass:
+
+```sh
+git fetch origin
+git log --oneline origin/release..origin/main   # what is about to go live
+git push origin origin/main:refs/heads/release
+```
+
+The push needs no checkout and sends only what is on `main`. If it is refused, fetch and try once
+more. If it is still refused, stop and ask Travis. Never force it.
+
+Publish in batches, at most about 10 times a month. As of 2026-12-22 a production deploy costs 15
+credits and Netlify's Free plan has 300 a month, shared with traffic, the function and every other
+site on the same Netlify team. At zero all of them pause until the next month. To undo a bad
+publish, publish the previous production deploy from Netlify's Deploys page, then revert the
+change on `main` and publish again.
+
+The Windows app doesn't use this branch: its Release workflow runs on `main`
+([desktop/README.md](desktop/README.md)).
+
 Netlify builds from `netlify.toml`. Security headers, including a strict Content-Security-Policy
 that only allows this site and `*.steamcontent.com`, live in `public/_headers`. `vite preview`
 serves the same headers, so the end-to-end tests fail if the page breaks its own policy.
+
+Opening a raw file such as `/robots.txt` or `/api/servers` in a browser leads to a page instead
+(`netlify/edge-functions/pages-for-people.ts`). Crawlers, the page's own requests and the Windows
+app get the real file. Wrong addresses get `404.html` with a 404 status.
 
 ## Fonts
 
@@ -66,6 +97,10 @@ Archivo (Latin, weights 400 to 800, widths 100 to 125%) from Fontsource 5.3.1 is
 `src/fonts/` under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`), so the page loads nothing
 from other hosts. Icons are inline SVG from Lucide (ISC license). `public/world.svg` is drawn from
 Natural Earth land data (public domain) via the world-atlas package, in an Equal Earth projection.
+The two `public/steam-download-region-map-*.svg` files use the same data, with their labels drawn as
+outlines. Redraw both when a region in `shared/steam.json` changes. The distances behind
+`best-steam-download-region/places.json` use city locations and populations from
+[GeoNames](https://www.geonames.org/) (CC BY 4.0), via the all-the-cities package.
 
 See `AGENTS.md` for how we write code here.
 

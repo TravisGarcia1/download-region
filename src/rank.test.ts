@@ -146,10 +146,17 @@ describe("rankRegions", () => {
     ]);
   });
 
-  it("counts a capped reading as tied with the top speed", () => {
-    const capped = { ...result("capped", 40, 50, 280), capped: true };
-    const ranked = rankRegions([result("top", 60, 50, 400), capped]);
-    expect(ranked.map((r) => r.region.name)).toEqual(["capped", "top"]);
+  it("ranks readings that hit the data limit by their speed", () => {
+    const capped = (name: string, pingMs: number, mbps: number) => ({
+      ...result(name, pingMs, 50, mbps),
+      capped: true,
+    });
+    const ranked = rankRegions([
+      capped("near", 20, 142),
+      capped("tied", 40, 190),
+      capped("far", 60, 203),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["tied", "far", "near"]);
   });
 });
 

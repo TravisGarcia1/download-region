@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Download Region: who makes it and how it measures</title>
+    <meta
+      name="description"
+      content="Who makes Download Region, how it measures the speed of every Steam download region from your own connection, how accurate the numbers are and what the test cannot see."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1b2838" />
+    <link rel="canonical" href="https://downloadregion.com/about/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script src="/prefs.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the page</a>
+
+    <!-- site header -->
+
+    <main id="main" class="wrap doc">
+      <h1>About Download Region</h1>
+      <p class="updated">Last updated December 22, 2026</p>
+
+      <p class="lede">
+        Download Region finds the Steam download region that works best on your own connection. It
+        downloads real game data from every region and measures how fast each one is for you.
+      </p>
+
+      <h2>Why it exists</h2>
+      <p>
+        Steam picks a region by where you are and doesn't show how the others would do.
+        <a href="https://help.steampowered.com/en/faqs/view/5AC5-8056-E88F-F3FF">Steam Support</a>
+        suggests trying other regions near you. By hand, that means changing the setting, restarting
+        Steam and starting a download again for each one. The test checks them all in 30 seconds to
+        2 minutes.
+      </p>
+
+      <h2>Who makes it</h2>
+      <p>
+        The site and its Windows app are made by <span translate="no">Plainworks</span>, an
+        independent developer based in the United States. Neither is affiliated with Valve or Steam.
+        There are no ads and no accounts, and your results stay in your browser. The
+        <a href="/privacy/">privacy page</a> has the details.
+      </p>
+      <p>
+        The <a href="https://github.com/TravisGarcia1/download-region">code is public</a>, so you
+        can check how it works. If a result looks wrong, or a guide does,
+        <a href="https://github.com/TravisGarcia1/download-region/issues">open an issue</a> or email
+        <a href="mailto:contact@downloadregion.com">contact@downloadregion.com</a>.
+      </p>
+
+      <h2>How the test measures</h2>
+      <ol>
+        <li>It gets the servers for each region from Steam's public server list.</li>
+        <li>
+          Your browser sends a few tiny requests to every region and times the answers. That's the
+          response time.
+        </li>
+        <li>
+          Every region that answers sends you real game files for about 2 seconds, 10&nbsp;MB at
+          most. If your connection is fast enough, up to 4 regions download at once, 6&nbsp;MB each
+          at most, and the 10 fastest of those then download again on their own.
+        </li>
+        <li>
+          The three fastest each get a longer download, one at a time: about 6 seconds, 50&nbsp;MB
+          at most. The heavier test runs for about 10 seconds, 150&nbsp;MB at most.
+        </li>
+        <li>
+          Speeds within 15% of the fastest count as a tie, because a gap that small can come from
+          the moment rather than the region. The tied region that answers quickest is the one we
+          recommend.
+        </li>
+      </ol>
+
+      <h2>How accurate it is</h2>
+      <p>
+        On December 17, 2026, we compared the test with the data a browser had really received from
+        one Steam region. On a connection slowed to 5 or 10&nbsp;Mbps, they matched. At 30 and
+        50&nbsp;Mbps the test read up to 20% too high. At about 120&nbsp;Mbps it read up to about
+        15% too low.
+      </p>
+      <p>
+        Two runs in a row can differ by up to about 25%. Trust the order more than the exact number,
+        and test again if two regions are close.
+      </p>
+      <p>The test also has limits:</p>
+      <ul>
+        <li>
+          It measures one moment. Regions get busier and quieter through the day, so test again
+          before a big download.
+        </li>
+        <li>
+          It can't see your drive or your Steam settings, and those can slow a download too.
+          <a href="/slow-steam-downloads/">Why is my Steam download slow?</a> covers them.
+        </li>
+        <li>
+          Steam can add other servers during a download, so your speed in Steam can differ from the
+          result here.
+        </li>
+      </ul>
+    </main>
+
+    <!-- site footer -->
+
+    <script type="module" src="/src/page.ts"></script>
+  </body>
+</html>

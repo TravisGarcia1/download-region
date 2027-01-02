@@ -1,6 +1,6 @@
 [package]
 name = "downloadregion-app"
-version = "1.0.0"
+version = "1.2.0"
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
@@ -28,6 +28,7 @@ winreg = "0.56"
 windows = { version = "0.62", features = [
   "ApplicationModel_Activation",
   "Data_Xml_Dom",
+  "Networking_Connectivity",
   "UI_Notifications",
 ] }
 
