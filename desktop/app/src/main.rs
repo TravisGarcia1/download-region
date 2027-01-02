@@ -109,7 +109,9 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &check, &separator, &quit])?;
-    let mut tray = TrayIconBuilder::with_id(TRAY)
+    TrayIconBuilder::with_id(TRAY)
+        // Halves exactly to the tray's 16 px. The window icon is 256 px and blurs there.
+        .icon(tauri::include_image!("icons/32x32.png"))
         .tooltip("Download Region")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -128,11 +130,8 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
             {
                 show(tray.app_handle());
             }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
-    tray.build(app)?;
+        })
+        .build(app)?;
     Ok(())
 }
 
