@@ -253,7 +253,9 @@ function oneOf<T extends string>(choices: readonly T[], value: string): T | unde
 }
 
 function change(update: Partial<Settings>): void {
-  if (latest) void call("set_settings", { settings: { ...latest.settings, ...update } });
+  if (!latest) return;
+  latest.settings = { ...latest.settings, ...update };
+  void call("set_settings", { settings: latest.settings });
 }
 
 ui.check.addEventListener("click", () => void call("check_now"));
