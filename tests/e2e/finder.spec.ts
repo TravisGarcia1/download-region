@@ -284,3 +284,22 @@ test("runs a whole test under the site's real security headers", async ({ page }
   await page.getByRole("button", { name: "Copy region name" }).click();
   expect(errors).toEqual([]);
 });
+
+test("names the closest regions for a chosen place without moving the page", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/best-steam-download-region/");
+  const answer = page.locator("#closest");
+  const height = (await answer.boundingBox())?.height;
+  const place = page.getByLabel("Your state, province or country");
+  await place.selectOption("Minnesota");
+  await expect(answer).toHaveText(
+    "Start with US - Minneapolis, then try US - Chicago or US - Dallas.",
+  );
+  expect((await answer.boundingBox())?.height).toBe(height);
+  await place.selectOption("Choose a place");
+  await expect(answer).toBeEmpty();
+  expect(errors).toEqual([]);
+});

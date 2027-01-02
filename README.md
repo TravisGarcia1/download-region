@@ -98,7 +98,9 @@ Archivo (Latin, weights 400 to 800, widths 100 to 125%) from Fontsource 5.3.1 is
 from other hosts. Icons are inline SVG from Lucide (ISC license). `public/world.svg` is drawn from
 Natural Earth land data (public domain) via the world-atlas package, in an Equal Earth projection.
 The two `public/steam-download-region-map-*.svg` files use the same data, with their labels drawn as
-outlines. Redraw both when a region in `shared/steam.json` changes.
+outlines. Redraw both when a region in `shared/steam.json` changes. The distances behind
+`best-steam-download-region/places.json` use city locations and populations from
+[GeoNames](https://www.geonames.org/) (CC BY 4.0), via the all-the-cities package.
 
 See `AGENTS.md` for how we write code here.
 

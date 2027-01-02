@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Best Steam download region: map and how to find yours</title>
+    <title>Best Steam download region: find the closest, with a map</title>
     <meta
       name="description"
-      content="The best Steam download region depends on where you are, your internet provider and how busy each region is. A map of the regions, how to test them and how to switch."
+      content="Find the Steam download region closest to your state or country, see a map of the 24 that have their own servers, and test which one is fastest for you."
     />
     <script type="application/ld+json">
       {
@@ -17,7 +17,7 @@
         "headline": "Which Steam download region is best?",
         "image": "https://downloadregion.com/steam-download-region-map-light.svg",
         "datePublished": "2026-12-18",
-        "dateModified": "2026-12-22",
+        "dateModified": "2027-01-02",
         "inLanguage": "en",
         "author": {
           "@type": "Organization",
@@ -94,7 +94,7 @@
 
     <main id="main" class="wrap doc">
       <h1>Which Steam download region is best?</h1>
-      <p class="updated">By <a href="/about/">Plainworks</a>. Last updated December 22, 2026</p>
+      <p class="updated">By <a href="/about/">Plainworks</a>. Last updated January 2, 2027</p>
 
       <p class="lede">
         There's no single best region. The best one for you depends on where you are, the routes
@@ -107,6 +107,54 @@
         <a href="/">Download Region</a> checks every region from your browser, downloads real game
         data from each one and tells you which did best. Run it on the PC you download on, right
         before a big download.
+      </p>
+
+      <h2>Which region is closest to you?</h2>
+      <p>
+        This goes by straight-line distance, not speed, so it's a place to start. Your internet
+        provider's route can make another region faster.
+      </p>
+      <label for="place">Your state, province or country</label>
+      <select id="place" autocomplete="off">
+        <option value="">Choose a place</option>
+        <!-- places -->
+      </select>
+      <output id="closest" for="place"></output>
+      <noscript
+        ><p>Choosing a place needs JavaScript. The map below shows every region.</p></noscript
+      >
+      <p>
+        Mainland China, North Korea and some small countries and territories aren't in the list.
+      </p>
+
+      <h2>Map of Steam's download regions</h2>
+      <p>
+        Steam's Download Region menu lists many more places than it has servers for. These 24 each
+        had download servers of their own when we checked on January 2, 2027:
+      </p>
+      <img
+        class="map-light"
+        src="/steam-download-region-map-light.svg"
+        width="1200"
+        height="1060"
+        loading="lazy"
+        alt="World map of the Steam download regions that have their own servers, with close-ups of the US and Europe. Each one is named in the list below."
+      />
+      <img
+        class="map-dark"
+        src="/steam-download-region-map-dark.svg"
+        width="1200"
+        height="1060"
+        loading="lazy"
+        alt="World map of the Steam download regions that have their own servers, with close-ups of the US and Europe. Each one is named in the list below."
+      />
+      <ul id="region-list" class="regions"></ul>
+      <p>
+        Steam offers the servers in Minneapolis and the United Arab Emirates only to some internet
+        providers, so the test includes those two only when Steam lists them. If yours doesn't get
+        them, use the next region suggested for your place. The other names in the menu have no
+        servers of their own, so Steam sends those downloads to another region. When we checked
+        Madrid, Steam answered with servers in Paris one day and Frankfurt the next.
       </p>
 
       <h2>Why the closest region isn't always the best</h2>
@@ -157,35 +205,6 @@
         continents, countries and internet providers, not the regions in Steam's menu.
       </p>
 
-      <h2>Map of Steam's download regions</h2>
-      <p>
-        Steam's Download Region menu lists many more places than it has servers for. These 24 each
-        had download servers of their own when we checked on December 18, 2026:
-      </p>
-      <img
-        class="map-light"
-        src="/steam-download-region-map-light.svg"
-        width="1200"
-        height="1060"
-        loading="lazy"
-        alt="World map of the Steam download regions that have their own servers, with close-ups of the US and Europe. Each one is named in the list below."
-      />
-      <img
-        class="map-dark"
-        src="/steam-download-region-map-dark.svg"
-        width="1200"
-        height="1060"
-        loading="lazy"
-        alt="World map of the Steam download regions that have their own servers, with close-ups of the US and Europe. Each one is named in the list below."
-      />
-      <ul id="region-list" class="regions"></ul>
-      <p>
-        Steam offers the servers in Minneapolis and the United Arab Emirates only to some internet
-        providers, so the test includes those two only when Steam lists them. The other names in the
-        menu have no servers of their own, so Steam sends those downloads to another region. When we
-        checked Madrid, Steam answered with servers in Paris one day and Frankfurt the next.
-      </p>
-
       <h2>How to change your download region</h2>
       <p>
         On Windows, Mac or Linux: open Steam, go to Steam, then Settings, then Downloads, and pick a
@@ -228,5 +247,6 @@
     </footer>
 
     <script type="module" src="/src/page.ts"></script>
+    <script type="module" src="/src/places.ts"></script>
   </body>
 </html>
