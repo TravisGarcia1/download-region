@@ -4,6 +4,7 @@ mod checker;
 mod commands;
 mod core;
 mod memory;
+mod network;
 mod package;
 mod plan;
 mod settings;
