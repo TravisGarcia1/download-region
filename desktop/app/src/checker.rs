@@ -260,7 +260,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
         });
         if results.iter().all(|r| r.speed.is_none()) {
             inner.notice = Some(
-                "Every download timed out, so there are no speeds to compare. Download Region tries again at the next check."
+                "No download finished, so there are no speeds to compare. Download Region tries again at the next check."
                     .to_owned(),
             );
         }
