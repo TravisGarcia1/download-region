@@ -357,6 +357,7 @@ async fn switch_closed_steam(app: &AppHandle, install: Install, cell: u32) {
 
 pub async fn switch_now(app: &AppHandle) {
     let core = core_of(app);
+    refresh(app).await;
     let Some(offer) = core.lock().standing_offer() else {
         return;
     };
