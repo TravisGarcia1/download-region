@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::TRAY;
 use crate::core::{Activity, Core, Original, Steam, label, now};
 use crate::memory::{self, Check, Row};
+use crate::network;
 use crate::plan;
 use crate::settings::WhenFaster;
 
@@ -144,9 +145,22 @@ async fn check(app: &AppHandle, manual: bool) {
     }
     if let Some((install, look)) = ready(app, manual).await {
         let results = measure(app, look.current).await;
-        conclude(app, install, &look, &results).await;
+        if results.iter().any(|r| r.ping.is_some()) {
+            conclude(app, install, &look, &results).await;
+        } else {
+            retry_when_online(&core);
+        }
     }
     release(app);
+}
+
+// A check often comes due while the PC wakes up, before it is back online. That says nothing about
+// the regions, so the last results and the offer stay.
+fn retry_when_online(core: &Core) {
+    let mut inner = core.lock();
+    inner.notice =
+        Some("No region responded. Check your internet connection, then check again.".to_owned());
+    inner.retry_at = Some(now() + plan::BUSY_RETRY);
 }
 
 async fn ready(app: &AppHandle, manual: bool) -> Option<(Install, Look)> {
@@ -164,6 +178,15 @@ async fn ready(app: &AppHandle, manual: bool) -> Option<(Install, Look)> {
     );
     if busy && !manual {
         core.lock().retry_at = Some(now() + plan::BUSY_RETRY);
+        return None;
+    }
+    if !manual && spawn_blocking(network::metered).await.unwrap_or(false) {
+        let mut inner = core.lock();
+        inner.notice = Some(
+            "Windows marks this connection as metered, so automatic checks wait. Check now still works."
+                .to_owned(),
+        );
+        inner.retry_at = Some(now() + plan::BUSY_RETRY);
         return None;
     }
     Some((install, look))
@@ -237,7 +260,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
         });
         if results.iter().all(|r| r.speed.is_none()) {
             inner.notice = Some(
-                "No region responded. Check your internet connection. Download Region tries again at the next check."
+                "Every download timed out, so there are no speeds to compare. Download Region tries again at the next check."
                     .to_owned(),
             );
         }

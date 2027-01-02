@@ -10,7 +10,8 @@ window, and `download-region.exe` is a command-line test tool built on the same 
   Quit in the tray menu stops it.
 - Checks a few minutes after it starts, then every 12 hours by default (6 hours, daily or only
   when asked are the other choices). A scheduled check waits 15 minutes while Steam downloads, a
-  game runs, or Steam's log cannot be read.
+  game runs, Steam's log cannot be read, or Windows marks the connection as metered. It also tries
+  again after 15 minutes when no region answers, as right after the PC wakes up.
 - When a region tests at least 25% faster, the setting "When a region tests at least 25% faster"
   decides what happens:
   - Switch if Steam is closed, otherwise ask me (the default): while Steam is closed it switches
