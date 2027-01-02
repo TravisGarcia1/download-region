@@ -124,7 +124,7 @@ function renderSettings(view: View): void {
 }
 
 function renderOffer(view: View, now: Date): void {
-  const offer = view.offer?.fresh ? view.offer : null;
+  const offer = view.offer;
   const switching = view.activity.kind === "switching";
   const open =
     offer !== null && (!offer.deferred || switching) && view.activity.kind !== "checking";
@@ -211,7 +211,7 @@ function step(text: string): HTMLLIElement {
 
 function deferredNote(view: View): string | undefined {
   const offer = view.offer;
-  if (!offer?.deferred || !offer.fresh) return undefined;
+  if (!offer?.deferred) return undefined;
   return `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
 }
 
