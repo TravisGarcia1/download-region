@@ -94,7 +94,10 @@ function lanes(): string {
     .map((r) => `<span data-cell="${String(r.cell)}">${placeName(r.name)}</span>`)
     .join("");
   const tracks = regionsByArea()
-    .map((r) => `<div data-cell="${String(r.cell)}"><i></i><b class="number"></b></div>`)
+    .map(
+      (r) =>
+        `<div data-cell="${String(r.cell)}"><i data-shape="${String(r.cell)}"></i><b class="number"></b></div>`,
+    )
     .join("");
   return `<div class="lane-areas">${areas}</div><div class="lane-names">${names}</div><div class="lane-tracks">${tracks}</div>`;
 }

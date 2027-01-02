@@ -60,11 +60,12 @@ function dot(cell: number, name: string): SVGElement[] {
   const label = shape("text", { class: left ? "label label-left" : "label" });
   const number = shape("tspan", { class: "number" });
   label.append(`${placeName(name)} `, number);
-  group.append(shape("circle", { class: "dot" }), label);
+  group.append(shape("circle", { class: "dot", "data-shape": String(cell) }), label);
   return [group];
 }
 
 export interface RegionMap {
+  draw: () => void;
   showWorld: () => void;
   showAreaOf: (cell: number) => void;
 }
@@ -107,6 +108,7 @@ export function setUpMap(svg: SVGSVGElement, dots: SVGElement): RegionMap {
   };
 
   return {
+    draw,
     showWorld() {
       label([]);
       zoomTo(WORLD);
