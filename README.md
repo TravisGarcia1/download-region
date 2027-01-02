@@ -21,7 +21,8 @@ Steam: it switches when it starts. Odd result?
 
 1. `/api/servers` (a Netlify Function) asks Steam's public content server directory for each real
    download region and returns a few least-loaded servers per region. Netlify's CDN caches the
-   answer for 5 minutes, and the function takes no input, so it can't be used as a proxy.
+   answer for 5 minutes, then may serve it for up to 6 more hours while it fetches a new one. The
+   function takes no input, so it can't be used as a proxy.
 2. The browser times a few tiny requests to one server in each region, from the visitor's own
    connection, and ranks regions by median response time.
 3. Every region that answered gets a short download of real public game-content chunks (known
@@ -30,7 +31,8 @@ Steam: it switches when it starts. Odd result?
    region to answer goes first and alone. Its speed then decides how many regions download at
    once: up to 4, as long as the line has about 25 Mbps for each. Regions that share the line get
    up to 6 MB. Their speeds depend on which regions they shared with, so the fastest 10 of them
-   get the short download again, alone.
+   get the short download again, alone. On a line too slow for two at once, the regions after the
+   first use one server each and start with 2 requests.
 4. The 3 regions with the fastest short download, measured alone, get the full test, one at a time. Short speeds within 15% of
    the fastest count as a tie and go to the quickest to answer. The full test stops once the speed
    holds steady, or at 50 MB or 6 seconds per region (the heavier test: 150 MB or 10 seconds).

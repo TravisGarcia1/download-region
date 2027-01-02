@@ -8,6 +8,7 @@ import {
   type BoardRow,
   type Measure,
 } from "./board";
+import { flyBetween } from "./fly";
 import { gainText } from "./gain";
 import { setUpMap } from "./map";
 import {
@@ -41,6 +42,7 @@ class NoRegionsError extends Error {}
 const PING_SHARE = 0.1;
 const MAX_RETESTS = 10;
 const DRAW_EVERY_MS = 100;
+const FINISH_MS = 900;
 const CAPPED_NOTE = "The test hit its 50 MB limit, so your speed is at least this.";
 
 function el(id: string): HTMLElement {
@@ -94,6 +96,15 @@ function show(view: View): void {
     node.classList.toggle("reveal", name === "result" && view === "result");
   }
   for (const [name, node] of Object.entries(sideFor)) node.inert = name !== view;
+}
+
+// The class goes again afterwards, because hiding and showing the lanes would replay the finish.
+function playFinish(): void {
+  const lanes = el("lanes");
+  lanes.classList.add("finish");
+  setTimeout(() => {
+    lanes.classList.remove("finish");
+  }, FINISH_MS);
 }
 
 function setProgress(text: string, fraction: number): void {
@@ -282,6 +293,15 @@ async function measure(size: TestSize, stopTest: AbortSignal): Promise<RegionRes
   return ranked;
 }
 
+// A phone that turns its screen off mid-test slows or stops the downloads.
+async function keepScreenOn(): Promise<WakeLockSentinel | undefined> {
+  try {
+    return await navigator.wakeLock.request("screen");
+  } catch {
+    return undefined;
+  }
+}
+
 let lastSize = QUICK_TEST;
 let stopRunning = (): void => undefined;
 
@@ -291,8 +311,10 @@ async function run(size: TestSize): Promise<void> {
   stopRunning = () => {
     test.abort();
   };
+  el("lanes").classList.remove("opening");
   show("running");
   status.focus({ preventScroll: true });
+  const screenLock = keepScreenOn();
   try {
     const ranked = await measure(size, test.signal);
     const top = ranked[0];
@@ -306,6 +328,7 @@ async function run(size: TestSize): Promise<void> {
     el("gain").textContent = top.capped && size === QUICK_TEST ? CAPPED_NOTE : gainText(ranked);
     copyText.textContent = "Copy region name";
     show("result");
+    playFinish();
     announce.textContent = `Done. Set your Steam download region to ${top.region.name}.`;
     best.focus({ preventScroll: true });
   } catch (error) {
@@ -322,6 +345,8 @@ async function run(size: TestSize): Promise<void> {
         : "Couldn't reach Steam's server list. Try again in a minute.";
     show("error");
     el("error-text").focus({ preventScroll: true });
+  } finally {
+    void screenLock.then((lock) => lock?.release());
   }
 }
 
@@ -352,7 +377,12 @@ if (linked instanceof HTMLDetailsElement) linked.open = true;
 
 setUpThemeSwitch();
 setUpSimpleSwitch(el("simple"));
-setUpMapSwitch(el("map-view"));
+setUpMapSwitch(el("map-view"), (swap) => {
+  flyBetween(el("lanes"), el("sea"), () => {
+    swap();
+    map.draw();
+  });
+});
 const stage = el("stage");
 stage.style.setProperty("--min-chars", String(Math.min(...REGIONS.map((r) => lineChars(r.name)))));
 stage.style.setProperty("--min-len", String(Math.min(...REGIONS.map((r) => r.name.length))));

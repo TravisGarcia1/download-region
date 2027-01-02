@@ -716,14 +716,102 @@ main {
   @apply mb-1.5 text-lg font-bold text-balance text-ink;
 }
 
-.reveal {
-  animation: reveal 480ms cubic-bezier(0.16, 1, 0.3, 1);
+.opening .lane-tracks {
+  animation: lanes-drop 800ms cubic-bezier(0.19, 1, 0.22, 1);
 }
 
-@keyframes reveal {
+/* Before, the clip is the line alone. On the way its right corner trails, so lanes drop in turn. */
+@keyframes lanes-drop {
+  from {
+    clip-path: polygon(-5% -5%, 105% -5%, 105% 0, -5% 0);
+  }
+
+  60% {
+    clip-path: polygon(-5% -5%, 105% -5%, 105% 40%, -5% 105%);
+  }
+
+  to {
+    clip-path: polygon(-5% -5%, 105% -5%, 105% 105%, -5% 105%);
+  }
+}
+
+/* A light runs down a lane while its region downloads. */
+.lane-tracks > :is([data-state="sampling"], [data-state="downloading"])::before {
+  @apply absolute inset-0 bg-linear-to-b from-transparent to-accent opacity-50;
+  animation: lane-run 1100ms linear infinite;
+  content: "";
+}
+
+@keyframes lane-run {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(-100%);
+  }
+
+  50% {
+    clip-path: inset(0);
+  }
+
+  to {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(100%);
+  }
+}
+
+.reveal .display {
+  animation: name-rise 700ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+@keyframes name-rise {
+  from {
+    clip-path: inset(0 -1% 100% -1%);
+    transform: translateY(100%);
+  }
+
+  to {
+    clip-path: inset(-10% -1% -10% -1%);
+    transform: none;
+  }
+}
+
+.reveal .facts {
+  animation: fade-in 500ms 200ms backwards;
+}
+
+@keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+  }
+}
+
+.finish .lane-tracks > [data-state="pick"] {
+  & i {
+    animation: bar-shoot 800ms cubic-bezier(0.19, 1, 0.22, 1);
+  }
+
+  &::after,
+  & .number {
+    animation: arrow-shoot 800ms cubic-bezier(0.19, 1, 0.22, 1);
+  }
+}
+
+@keyframes bar-shoot {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes arrow-shoot {
+  from {
+    transform: translateY(0);
+  }
+}
+
+.flyer {
+  @apply pointer-events-none fixed top-0 left-0 z-10 size-[100px] origin-top-left bg-mid;
+
+  &.pick {
+    @apply bg-accent;
   }
 }
 
@@ -824,7 +912,7 @@ main {
     @apply text-xl;
   }
 
-  .reveal {
+  .reveal :is(.display, .facts) {
     animation: none;
   }
 
