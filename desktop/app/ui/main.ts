@@ -236,33 +236,35 @@ function deferredNote(view: View): string | undefined {
 function resultsNote({ duringDownload, rows }: NonNullable<View["last"]>): string {
   return duringDownload
     ? "Steam was downloading during this check, so these speeds may be lower than your connection's full speed."
-    : rankingNote(rows);
+    : rankingNote(rows.filter((row) => row.full));
 }
 
 function board(rows: Row[], current: number | undefined, ranked: boolean): void {
   ui.board.toggleAttribute("data-ranked", ranked);
   ui.board.replaceChildren(
-    ...rows.map((row) => {
-      const item = document.createElement("li");
-      item.className = "row";
-      const name = document.createElement("span");
-      name.className = "name";
-      name.textContent = row.name;
-      if (row.cell === current) {
-        const here = document.createElement("span");
-        here.className = "here";
-        here.textContent = "current";
-        name.append(here);
-      }
-      const rate = document.createElement("span");
-      rate.className = "speed";
-      rate.textContent = speed(row);
-      const latency = document.createElement("span");
-      latency.className = "ping";
-      latency.textContent = ping(row);
-      item.append(name, rate, latency);
-      return item;
-    }),
+    ...rows
+      .filter((row) => row.full)
+      .map((row) => {
+        const item = document.createElement("li");
+        item.className = "row";
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = row.name;
+        if (row.cell === current) {
+          const here = document.createElement("span");
+          here.className = "here";
+          here.textContent = "current";
+          name.append(here);
+        }
+        const rate = document.createElement("span");
+        rate.className = "speed";
+        rate.textContent = speed(row);
+        const latency = document.createElement("span");
+        latency.className = "ping";
+        latency.textContent = ping(row);
+        item.append(name, rate, latency);
+        return item;
+      }),
   );
 }
 

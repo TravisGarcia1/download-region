@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { nextCheck, ping, rankingNote, speed, stayReason, updateNote, when } from "./format";
 import type { Settings, View } from "./view";
 
-const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12 };
+const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12, full: true };
 
 const settings: Settings = {
   schedule: "every12Hours",
