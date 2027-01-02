@@ -16,6 +16,8 @@ const CHUNK_TIMEOUT_MS = 10_000;
 export interface TestSize {
   byteCap: number;
   maxMs: number;
+  hosts?: number;
+  startInFlight?: number;
 }
 
 // Measured on a 250 Mbps line (2026-12-17): stopping at 15 to 25 MB read 84 to 201 Mbps, inside
@@ -30,6 +32,9 @@ export const SHORT_TEST: TestSize = { byteCap: 10_000_000, maxMs: 2000 };
 // Regions that share the line get less data, which leaves room to test the best of them again
 // alone. Short downloads may use 250 MB in all, so a quick run stays under 400 MB.
 export const SHARED_TEST: TestSize = { byteCap: 6_000_000, maxMs: 2000 };
+// On a slow line, warming up 3 servers and then 6 chunks at once took most of the time and left
+// nothing finished inside the 2 seconds. One server and 2 chunks can fill a line that slow.
+export const SLOW_LINE_TEST: TestSize = { ...SHORT_TEST, hosts: 1, startInFlight: 2 };
 export const SHORT_ROUNDS_BYTES = 250_000_000;
 
 export interface Speed {
@@ -78,7 +83,7 @@ async function pingRegion(
   onConnect: () => void,
   allConnected: Promise<void>,
 ): Promise<RegionResult> {
-  for (const host of region.hosts) {
+  for (const [index, host] of region.hosts.entries()) {
     try {
       await load(unique(`https://${host}/`));
       onConnect();
@@ -87,7 +92,8 @@ async function pingRegion(
       for (let i = 0; i < PING_SAMPLES; i++) {
         samples.push((await load(unique(`https://${host}/`))).duration);
       }
-      return { region, pingMs: Math.round(median(samples) ?? 0), mbps: undefined };
+      const answering = { ...region, hosts: region.hosts.slice(index) };
+      return { region: answering, pingMs: Math.round(median(samples) ?? 0), mbps: undefined };
     } catch {
       continue;
     }
@@ -135,8 +141,9 @@ export async function downloadSpeed(
   onProgress?: (mbps: number) => void,
   size: TestSize = QUICK_TEST,
 ): Promise<Speed | undefined> {
-  const warm = await Promise.all(region.hosts.map(warmUp));
-  const hosts = region.hosts.filter((_, i) => warm[i]);
+  const tried = region.hosts.slice(0, size.hosts);
+  const warm = await Promise.all(tried.map(warmUp));
+  const hosts = tried.filter((_, i) => warm[i]);
   if (hosts.length === 0) return undefined;
   const transfers: Transfer[] = [];
   const stop = new AbortController();
@@ -144,7 +151,7 @@ export async function downloadSpeed(
   const inFlight = new Map<number, number>();
   // Requests are counted at full size when they start, so warm-up, aborted chunks and
   // everything still in flight stay inside the cap.
-  const budget = size.byteCap - region.hosts.length * WARM_UP_BYTES;
+  const budget = size.byteCap - tried.length * WARM_UP_BYTES;
   let committed = 0;
   let requests = 0;
   let next = 0;
@@ -181,14 +188,18 @@ export async function downloadSpeed(
       const settled = horizon();
       const progress = summarize(transfers, settled);
       if (progress !== undefined) onProgress?.(progress);
-      if (transfer.end >= size.maxMs || isStable(transfers, settled)) {
+      if (isStable(transfers, settled)) {
         finish(settled);
+      } else if (transfer.end >= size.maxMs) {
+        // Chunks already on their way may finish. On a slow line, cutting them off threw away
+        // most of the reading or all of it.
+        return;
       } else if (entry.duration < FAST_CHUNK_MS && workers.length < MAX_IN_FLIGHT) {
         workers.push(worker(workers.length));
       }
     }
   };
-  for (let i = 0; i < START_IN_FLIGHT; i++) workers.push(worker(i));
+  for (let i = 0; i < (size.startInFlight ?? START_IN_FLIGHT); i++) workers.push(worker(i));
   // The array grows while it is awaited; for-of sees workers added along the way.
   for (const w of workers) await w;
   const until = Math.min(stopAt, Math.max(0, ...transfers.map((t) => t.end)));

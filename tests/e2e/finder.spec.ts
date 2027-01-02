@@ -114,6 +114,26 @@ test("starts timing when one server never answers", async ({ page }) => {
   await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
 });
 
+test("measures a line too slow to finish a chunk within the short download", async ({ page }) => {
+  await mockSteam(page, [paris]);
+  await page.route("https://*.steamcontent.com/**/chunk/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+    await route.fulfill({ status: 200, body: "" });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best-speed")).toContainText("Mbps", { timeout: 25_000 });
+});
+
+test("says so when no download finished", async ({ page }) => {
+  await mockSteam(page);
+  await page.route("https://*.steamcontent.com/**/chunk/**", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("UK - London", { timeout: 20_000 });
+  await expect(page.locator("#rank-note")).toContainText("No full download finished");
+});
+
 test("ranks by response time when Steam's test files are missing", async ({ page }) => {
   await mockSteam(page);
   await page.route("**/api/servers", (route) =>
