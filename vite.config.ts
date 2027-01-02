@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vitest/config";
-import closest from "./best-steam-download-region/closest.json" with { type: "json" };
+import places from "./best-steam-download-region/places.json" with { type: "json" };
 import { pageHeaders } from "./headers.ts";
 import { REGIONS, SPEED_REGIONS } from "./src/regions.ts";
 
@@ -25,12 +25,7 @@ function reserveListRows(): Plugin {
 
 function listRegions(): Plugin {
   const list = '<ul id="region-list" class="regions"></ul>';
-  const placesByRegion = new Map(Object.entries(closest));
-  const items = REGIONS.map(({ name }) => {
-    const places = placesByRegion.get(name);
-    if (!places) throw new Error(`closest.json has no places for ${name}`);
-    return `<li><strong>${name}</strong> ${places.join(", ")}</li>`;
-  }).join("");
+  const items = REGIONS.map((r) => `<li>${r.name}</li>`).join("");
   return {
     name: "list-regions",
     transformIndexHtml(html, { path }) {
@@ -41,8 +36,30 @@ function listRegions(): Plugin {
   };
 }
 
+function listPlaces(): Plugin {
+  const marker = "<!-- places -->";
+  const names = new Set<string>(REGIONS.map((r) => r.name));
+  const option = ([place, regions]: [string, string[]]): string => {
+    const unknown = regions.find((r) => !names.has(r));
+    if (unknown) throw new Error(`places.json sends ${place} to an unknown region, ${unknown}`);
+    return `<option value="${regions.join("|")}">${place}</option>`;
+  };
+  const groups = Object.entries<Record<string, string[]>>(places).map(
+    ([label, group]) =>
+      `<optgroup label="${label}">${Object.entries(group).map(option).join("")}</optgroup>`,
+  );
+  return {
+    name: "list-places",
+    transformIndexHtml(html, { path }) {
+      if (path !== "/best-steam-download-region/index.html") return html;
+      if (!html.includes(marker)) throw new Error(`the region page no longer has ${marker}`);
+      return html.replace(marker, groups.join(""));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [tailwindcss(), reserveListRows(), listRegions()],
+  plugins: [tailwindcss(), reserveListRows(), listRegions(), listPlaces()],
   appType: "mpa",
   input: [
     "index.html",

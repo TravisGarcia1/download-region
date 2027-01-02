@@ -104,7 +104,7 @@ main {
   @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[0.625rem] px-5 font-semibold whitespace-nowrap text-ink ring-[1.5px] ring-rule transition-colors duration-150 ring-inset hover:bg-track;
 }
 
-:where(a, button, summary):focus-visible,
+:where(a, button, select, summary):focus-visible,
 #best:focus-visible {
   @apply outline-2 outline-offset-3 outline-focus;
 }
@@ -655,16 +655,24 @@ main {
     height: auto;
   }
 
+  & label {
+    @apply mt-6 block font-semibold;
+  }
+
+  & select {
+    @apply mt-2 min-h-12 w-full max-w-sm rounded-[0.625rem] border-[1.5px] border-rule bg-bg px-4 text-base text-ink transition-colors duration-150 hover:bg-track;
+  }
+
+  & output {
+    @apply mt-4 block min-h-21 max-w-[65ch] text-lg leading-7 font-semibold sm:min-h-14;
+  }
+
   & .regions {
-    @apply gap-8 sm:columns-2;
+    @apply columns-2 gap-8;
   }
 
   & .regions li {
-    @apply mt-0 break-inside-avoid py-2;
-  }
-
-  & .regions strong {
-    @apply block text-ink;
+    @apply mt-0 break-inside-avoid py-1;
   }
 
   & a:not(.btn-primary, .btn-quiet) {
