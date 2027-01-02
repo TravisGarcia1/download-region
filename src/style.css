@@ -656,11 +656,15 @@ main {
   }
 
   & .regions {
-    @apply columns-2 gap-8;
+    @apply gap-8 sm:columns-2;
   }
 
   & .regions li {
-    @apply mt-0 break-inside-avoid py-1;
+    @apply mt-0 break-inside-avoid py-2;
+  }
+
+  & .regions strong {
+    @apply block text-ink;
   }
 
   & a:not(.btn-primary, .btn-quiet) {

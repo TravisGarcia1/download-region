@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vitest/config";
+import closest from "./best-steam-download-region/closest.json" with { type: "json" };
 import { pageHeaders } from "./headers.ts";
 import { REGIONS, SPEED_REGIONS } from "./src/regions.ts";
 
@@ -24,7 +25,12 @@ function reserveListRows(): Plugin {
 
 function listRegions(): Plugin {
   const list = '<ul id="region-list" class="regions"></ul>';
-  const items = REGIONS.map((r) => `<li>${r.name}</li>`).join("");
+  const placesByRegion = new Map(Object.entries(closest));
+  const items = REGIONS.map(({ name }) => {
+    const places = placesByRegion.get(name);
+    if (!places) throw new Error(`closest.json has no places for ${name}`);
+    return `<li><strong>${name}</strong> ${places.join(", ")}</li>`;
+  }).join("");
   return {
     name: "list-regions",
     transformIndexHtml(html, { path }) {
