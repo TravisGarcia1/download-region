@@ -110,7 +110,7 @@ function renderSettings(view: View): void {
   ui.heavier.checked = settings.heavierTest;
   ui.startup.checked = settings.startWithWindows;
   const megabytes = settings.heavierTest ? "840" : "440";
-  ui.dataNote.textContent = `Each check downloads up to about ${megabytes}\u00a0MB. Automatic checks wait while Steam downloads or a game runs.`;
+  ui.dataNote.textContent = `Each check downloads up to about ${megabytes}\u00a0MB. Automatic checks wait while Steam downloads, while a game runs and on metered connections.`;
   const original = view.original;
   ui.original.hidden = original === null;
   if (!original) return;
