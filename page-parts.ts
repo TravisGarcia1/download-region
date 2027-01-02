@@ -32,6 +32,7 @@ const FOOTER = [
       ["/privacy/", "Privacy"],
       ["/terms/", "Terms"],
       ["mailto:contact@downloadregion.com", "Contact"],
+      ["https://ko-fi.com/downloadregion", "Leave a tip"],
     ],
   ],
 ] as const;

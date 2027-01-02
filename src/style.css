@@ -475,7 +475,7 @@ main {
   @apply pt-10 pb-4;
 }
 
-:is(.regions-panel, .guides, .app-strip, .how) h2 {
+:is(.regions-panel, .tip, .guides, .app-strip, .how) h2 {
   @apply text-2xl leading-tight font-extrabold text-balance;
   font-stretch: 108%;
   letter-spacing: -0.015em;
@@ -684,6 +684,14 @@ main {
   }
 }
 
+.tip {
+  @apply flex flex-wrap items-center justify-between gap-x-10 gap-y-5 pt-10;
+
+  & p {
+    @apply mt-2 max-w-[60ch] text-pretty text-muted;
+  }
+}
+
 .app-strip {
   @apply bg-panel py-10;
 
@@ -820,6 +828,7 @@ main {
   .mark,
   .picture,
   .how,
+  .tip,
   .guides,
   .app-strip,
   .foot-group h2,
