@@ -10,19 +10,30 @@
 @theme {
   --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-bg: light-dark(#f7f6f6, #120d0c);
-  --color-ink: light-dark(#1a0f0c, #f3eeec);
-  --color-muted: light-dark(#5c4b47, #a89d99);
-  --color-line: light-dark(#e2dcda, #2a2120);
-  --color-rule: light-dark(#1a0f0c, #4a3d3a);
-  --color-track: light-dark(#ece6e4, #221a18);
-  --color-land: light-dark(#e6dfdd, #221a18);
-  --color-quick: light-dark(#1a0f0c, #f3eeec);
-  --color-mid: light-dark(#7a6b67, #9a8d89);
-  --color-slow: light-dark(#b9aeab, #5a4c49);
-  --color-answer: light-dark(#c8361a, #f3eeec);
-  --color-accent: light-dark(#c8361a, #ff5a36);
-  --color-accent-strong: light-dark(#a82c14, #ff7a5c);
-  --color-on-accent: light-dark(#ffffff, #160806);
-  --color-focus: light-dark(#c8361a, #ff5a36);
+  --color-bg: light-dark(#ffffff, #171d25);
+  --color-panel: light-dark(#eef2f6, #1f2833);
+  --color-ink: light-dark(#16202c, #e6edf3);
+  --color-muted: light-dark(#4d5d6e, #9aaaba);
+  --color-line: light-dark(#d5dde5, #2f3b49);
+  --color-rule: light-dark(#16202c, #5b6d80);
+  --color-track: light-dark(#e1e8ee, #26313d);
+  --color-land: light-dark(#d3dde6, #2b3a4a);
+  --color-quick: light-dark(#16202c, #e6edf3);
+  --color-mid: light-dark(#5d7184, #8a9cae);
+  --color-slow: light-dark(#a3b4c3, #566a7e);
+  --color-answer: light-dark(#1a69ad, #e6edf3);
+  --color-accent: light-dark(#1a69ad, #66c0f4);
+  --color-accent-strong: light-dark(#0f5490, #8fd2f8);
+  --color-on-accent: light-dark(#ffffff, #071521);
+  --color-focus: light-dark(#1a69ad, #66c0f4);
+
+  /* The navy band at the top of every page, in both themes. */
+  --color-band: #1b2838;
+  --color-band-ink: #ffffff;
+  --color-band-muted: #b4c6d6;
+  --color-band-line: light-dark(#47637c, #3f5a72);
+  --color-band-track: #243447;
+  --color-band-accent: #66c0f4;
+  --color-band-accent-strong: #8fd2f8;
+  --color-band-on-accent: #071521;
 }

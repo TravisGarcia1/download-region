@@ -4,8 +4,7 @@ type Theme = "light" | "dark";
 
 const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
-const browserBars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
-const systemBarColors = browserBars.map((meta) => meta.content);
+const buttons = document.querySelectorAll<HTMLElement>(".theme");
 
 function chosen(): Theme | undefined {
   const value = root.dataset.theme;
@@ -16,27 +15,37 @@ function system(): Theme {
   return systemDark.matches ? "dark" : "light";
 }
 
-function apply(button: HTMLElement, theme: Theme | undefined): void {
-  if (theme) root.dataset.theme = theme;
-  else delete root.dataset.theme;
-  const page = getComputedStyle(document.body).backgroundColor;
-  browserBars.forEach((meta, i) => {
-    meta.content = theme ? page : (systemBarColors[i] ?? page);
-  });
-  const dark = (theme ?? system()) === "dark";
-  button.setAttribute("aria-pressed", String(dark));
-  button.title = dark ? "Switch to light theme" : "Switch to dark theme";
+export function paintBrowserBar(): void {
+  const header = document.querySelector(".site-head");
+  if (!header) return;
+  const color = getComputedStyle(header).backgroundColor;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = color;
+  }
 }
 
-export function setUpThemeSwitch(button: HTMLElement): void {
-  apply(button, chosen());
+function apply(theme: Theme | undefined): void {
+  if (theme) root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  paintBrowserBar();
+  const dark = (theme ?? system()) === "dark";
+  for (const button of buttons) {
+    button.setAttribute("aria-pressed", String(dark));
+    button.title = dark ? "Switch to light theme" : "Switch to dark theme";
+  }
+}
+
+export function setUpThemeSwitch(): void {
+  apply(chosen());
   systemDark.addEventListener("change", () => {
-    apply(button, chosen());
+    apply(chosen());
   });
-  button.addEventListener("click", () => {
-    const next: Theme = (chosen() ?? system()) === "dark" ? "light" : "dark";
-    const choice = next === system() ? undefined : next;
-    remember("theme", choice);
-    apply(button, choice);
-  });
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const next: Theme = (chosen() ?? system()) === "dark" ? "light" : "dark";
+      const choice = next === system() ? undefined : next;
+      remember("theme", choice);
+      apply(choice);
+    });
+  }
 }

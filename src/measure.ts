@@ -54,12 +54,12 @@ new PerformanceObserver((list) => {
 // Resource Timing still reports when the last byte arrived.
 async function load(
   url: string,
-  stop?: AbortSignal,
+  stop: AbortSignal,
   timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<PerformanceResourceTiming> {
   const done = new Promise<PerformanceResourceTiming>((resolve) => pending.set(url, resolve));
   const timeout = AbortSignal.timeout(timeoutMs);
-  const signal = stop ? AbortSignal.any([stop, timeout]) : timeout;
+  const signal = AbortSignal.any([stop, timeout]);
   try {
     await fetch(url, { mode: "no-cors", cache: "no-store", signal });
     return await Promise.race([
@@ -82,19 +82,21 @@ async function pingRegion(
   region: RegionServers,
   onConnect: () => void,
   allConnected: Promise<void>,
+  stopTest: AbortSignal,
 ): Promise<RegionResult> {
   for (const [index, host] of region.hosts.entries()) {
     try {
-      await load(unique(`https://${host}/`));
+      await load(unique(`https://${host}/`), stopTest);
       onConnect();
       await allConnected;
       const samples: number[] = [];
       for (let i = 0; i < PING_SAMPLES; i++) {
-        samples.push((await load(unique(`https://${host}/`))).duration);
+        samples.push((await load(unique(`https://${host}/`), stopTest)).duration);
       }
       const answering = { ...region, hosts: region.hosts.slice(index) };
       return { region: answering, pingMs: Math.round(median(samples) ?? 0), mbps: undefined };
     } catch {
+      stopTest.throwIfAborted();
       continue;
     }
   }
@@ -105,6 +107,7 @@ async function pingRegion(
 // of them are open. A server that never answers holds the others up for 2 seconds at most.
 export async function pingAll(
   regions: readonly RegionServers[],
+  stopTest: AbortSignal,
   onProgress: (done: number, result: RegionResult) => void,
 ): Promise<RegionResult[]> {
   const connected = new Set<number>();
@@ -113,6 +116,9 @@ export async function pingAll(
   const allConnected = new Promise<void>((resolve) => {
     open = resolve;
     setTimeout(resolve, MAX_CONNECT_WAIT_MS);
+    stopTest.addEventListener("abort", () => {
+      resolve();
+    });
   });
   return Promise.all(
     regions.map(async (region) => {
@@ -120,7 +126,7 @@ export async function pingAll(
         connected.add(region.cell);
         if (connected.size === regions.length) open();
       };
-      const result = await pingRegion(region, onConnect, allConnected);
+      const result = await pingRegion(region, onConnect, allConnected, stopTest);
       onProgress(++done, result);
       return result;
     }),
@@ -129,24 +135,27 @@ export async function pingAll(
 
 const WARM_UP_BYTES = CHUNKS.reduce((sum, c) => sum + c.bytes, 0);
 
-async function warmUp(host: string): Promise<boolean> {
+async function warmUp(host: string, stopTest: AbortSignal): Promise<boolean> {
   const results = await Promise.allSettled(
-    CHUNKS.map((c) => load(unique(`https://${host}${c.path}`), undefined, CHUNK_TIMEOUT_MS)),
+    CHUNKS.map((c) => load(unique(`https://${host}${c.path}`), stopTest, CHUNK_TIMEOUT_MS)),
   );
   return results.every((r) => r.status === "fulfilled");
 }
 
 export async function downloadSpeed(
   region: RegionServers,
-  onProgress?: (mbps: number) => void,
-  size: TestSize = QUICK_TEST,
+  size: TestSize,
+  stopTest: AbortSignal,
+  onProgress: (mbps: number) => void,
 ): Promise<Speed | undefined> {
   const tried = region.hosts.slice(0, size.hosts);
-  const warm = await Promise.all(tried.map(warmUp));
+  const warm = await Promise.all(tried.map((host) => warmUp(host, stopTest)));
+  stopTest.throwIfAborted();
   const hosts = tried.filter((_, i) => warm[i]);
   if (hosts.length === 0) return undefined;
   const transfers: Transfer[] = [];
-  const stop = new AbortController();
+  const enough = new AbortController();
+  const stop = AbortSignal.any([stopTest, enough.signal]);
   const workers: Promise<void>[] = [];
   const inFlight = new Map<number, number>();
   // Requests are counted at full size when they start, so warm-up, aborted chunks and
@@ -160,11 +169,11 @@ export async function downloadSpeed(
   const horizon = () => Math.min(performance.now() - start, ...inFlight.values());
   const finish = (at: number) => {
     stopAt = Math.min(stopAt, at);
-    stop.abort();
+    enough.abort();
   };
   const worker = async (id: number) => {
     const host = hosts[id % hosts.length] ?? "";
-    while (!stop.signal.aborted) {
+    while (!stop.aborted) {
       const chunk = CHUNKS[next++ % CHUNKS.length];
       if (!chunk) return;
       if (committed + chunk.bytes > budget) return;
@@ -173,7 +182,7 @@ export async function downloadSpeed(
       inFlight.set(request, performance.now() - start);
       let entry: PerformanceResourceTiming;
       try {
-        entry = await load(unique(`https://${host}${chunk.path}`), stop.signal, CHUNK_TIMEOUT_MS);
+        entry = await load(unique(`https://${host}${chunk.path}`), stop, CHUNK_TIMEOUT_MS);
       } catch {
         return;
       } finally {
@@ -187,7 +196,7 @@ export async function downloadSpeed(
       transfers.push(transfer);
       const settled = horizon();
       const progress = summarize(transfers, settled);
-      if (progress !== undefined) onProgress?.(progress);
+      if (progress !== undefined) onProgress(progress);
       if (isStable(transfers, settled)) {
         finish(settled);
       } else if (transfer.end >= size.maxMs) {
@@ -202,6 +211,7 @@ export async function downloadSpeed(
   for (let i = 0; i < (size.startInFlight ?? START_IN_FLIGHT); i++) workers.push(worker(i));
   // The array grows while it is awaited; for-of sees workers added along the way.
   for (const w of workers) await w;
+  stopTest.throwIfAborted();
   const until = Math.min(stopAt, Math.max(0, ...transfers.map((t) => t.end)));
   // A run that used its whole budget before the speed settled never reached the line's top speed.
   const full = committed + Math.max(...CHUNKS.map((c) => c.bytes)) > budget;
