@@ -9,8 +9,12 @@ export interface RegionResult {
 }
 
 const TIE_MS = 5;
-// Back-to-back runs on one line differed by up to about 25%, so speeds within 15% count as equal.
-const SPEED_TIE = 0.85;
+// Back-to-back runs on one line differed by up to about 25%, so close speeds count as equal.
+const FULL_TIE = 0.9;
+const SHORT_TIE = 0.85;
+const WORTH_SWITCHING = 1.2;
+
+const pingOf = (r: RegionResult) => r.pingMs ?? Infinity;
 
 export function median(values: readonly number[]): number | undefined {
   if (values.length === 0) return undefined;
@@ -38,27 +42,40 @@ export function rankByShortSpeed(results: readonly RegionResult[]): RegionResult
 }
 
 // On a line every region can fill, short downloads all read about the same and the top few
-// would be down to chance. Near-equal ones go to the quicker answer, as in the final ranking.
+// would be down to chance. Near-equal ones go to the quicker answer.
 export function pickForFullTest(results: readonly RegionResult[], count: number): RegionResult[] {
   const sampled = rankByPing(results).filter((r) => r.shortMbps !== undefined);
   const top = Math.max(0, ...sampled.map((r) => r.shortMbps ?? 0));
-  const near = sampled.filter((r) => (r.shortMbps ?? 0) >= top * SPEED_TIE);
+  const near = sampled.filter((r) => (r.shortMbps ?? 0) >= top * SHORT_TIE);
   const rest = rankByShortSpeed(sampled.filter((r) => !near.includes(r)));
   return [...near, ...rest].slice(0, count);
 }
 
-export function sameSpeedAsTop(results: readonly RegionResult[]): RegionResult[] {
-  const measured = rankByPing(results).filter((r) => r.mbps !== undefined);
-  const top = Math.max(0, ...measured.map((r) => r.mbps ?? 0));
-  return measured.filter((r) => (r.mbps ?? 0) >= top * SPEED_TIE);
+function winner(fastestFirst: readonly RegionResult[]): RegionResult | undefined {
+  const top = fastestFirst[0]?.mbps ?? 0;
+  const tied = fastestFirst.filter((r) => (r.mbps ?? 0) >= top * FULL_TIE);
+  const quickest = Math.min(...tied.map(pingOf));
+  return tied.find((r) => pingOf(r) <= quickest + TIE_MS);
 }
 
 export function rankRegions(results: readonly RegionResult[]): RegionResult[] {
-  const byPing = rankByPing(results);
-  const measured = byPing.filter((r) => r.mbps !== undefined);
-  const near = sameSpeedAsTop(results);
-  const rest = measured
-    .filter((r) => !near.includes(r))
-    .sort((a, b) => (b.mbps ?? 0) - (a.mbps ?? 0));
-  return [...near, ...rest, ...rankByShortSpeed(byPing.filter((r) => r.mbps === undefined))];
+  const measured = results
+    .filter((r) => r.mbps !== undefined)
+    .sort((a, b) => (b.mbps ?? 0) - (a.mbps ?? 0) || pingOf(a) - pingOf(b));
+  const first = winner(measured);
+  return [
+    ...measured.filter((r) => r === first),
+    ...measured.filter((r) => r !== first),
+    ...rankByShortSpeed(results.filter((r) => r.mbps === undefined)),
+  ];
 }
+
+export function closeBehind(ranked: readonly RegionResult[]): RegionResult[] {
+  const [first, ...rest] = ranked;
+  const best = first?.mbps;
+  return best === undefined
+    ? []
+    : rest.filter((r) => r.mbps !== undefined && best < r.mbps * WORTH_SWITCHING);
+}
+
+export const respondsSooner = (a: RegionResult, b: RegionResult) => pingOf(a) < pingOf(b) - TIE_MS;
