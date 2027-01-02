@@ -29,7 +29,7 @@ const chunkDelayMs: Record<string, number> = {
   ord1: 10,
   lhr1: 1100,
   syd1: 1200,
-  par1: 10,
+  par1: 200,
   tyo1: 1200,
 };
 
@@ -50,7 +50,7 @@ test("one click recommends the region with the fastest download", async ({ page 
   await mockSteam(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await expect(page.locator("#speed-stat")).toContainText("Mbps");
   const rows = page.locator("#list li");
   await expect(rows).toHaveCount(3);
@@ -61,7 +61,7 @@ test("gives every region a short download and the 3 fastest a full test", async 
   await mockSteam(page, [...regions, paris]);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText(/Chicago|Paris/, { timeout: 25_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await expect(page.locator("#list li")).toHaveCount(3);
   await expect(page.locator("#list")).toContainText("France - Paris");
   await expect(page.getByRole("heading", { name: "Short download" })).toBeVisible();
@@ -76,7 +76,7 @@ test("downloads from several regions at once when the line has room", async ({ p
   await page.getByRole("button", { name: "Find my fastest server" }).click();
   const downloading = page.locator("#rest li", { hasText: "Downloading…" });
   await expect(downloading).toHaveText([/Australia - Sydney/, /Japan - Tokyo/], {
-    timeout: 20_000,
+    timeout: 30_000,
   });
   await expect(page.locator("#status")).toHaveText("Testing the fastest again", {
     timeout: 10_000,
@@ -111,7 +111,27 @@ test("starts timing when one server never answers", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
   await expect(page.locator("#readout")).toHaveText("2", { timeout: 4500 });
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
+});
+
+test("measures a line too slow to finish a chunk within the short download", async ({ page }) => {
+  await mockSteam(page, [paris]);
+  await page.route("https://*.steamcontent.com/**/chunk/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+    await route.fulfill({ status: 200, body: "" });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best-speed")).toContainText("Mbps", { timeout: 25_000 });
+});
+
+test("says so when no download finished", async ({ page }) => {
+  await mockSteam(page);
+  await page.route("https://*.steamcontent.com/**/chunk/**", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#best")).toHaveText("UK - London", { timeout: 30_000 });
+  await expect(page.locator("#rank-note")).toContainText("No full download finished");
 });
 
 test("ranks by response time when Steam's test files are missing", async ({ page }) => {
@@ -121,7 +141,7 @@ test("ranks by response time when Steam's test files are missing", async ({ page
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("UK - London", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("UK - London", { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Response time only" })).toBeVisible();
   await expect(page.locator("#rest li:not([aria-hidden])").first()).toHaveText(
     /UK - London\s*\d+ ms/,
@@ -132,7 +152,7 @@ test("offers the heavier test when the quick test hits its data limit", async ({
   await mockSteam(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best-speed")).toContainText("+ Mbps", { timeout: 20_000 });
+  await expect(page.locator("#best-speed")).toContainText("+ Mbps", { timeout: 30_000 });
   await page
     .getByRole("button", { name: "Run the heavier test to measure your full speed" })
     .click();
@@ -156,7 +176,7 @@ test("selects the region name when copying is blocked", async ({ page }) => {
   await mockSteam(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await page.getByRole("button", { name: "Copy region name" }).click();
   await expect(page.getByRole("button", { name: /Couldn't copy/ })).toBeVisible();
   expect(await page.evaluate(() => getSelection()?.toString())).toBe("US - Chicago");
@@ -172,7 +192,7 @@ test("copies the region name", async ({ page }) => {
   await mockSteam(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await page.getByRole("button", { name: "Copy region name" }).click();
   await expect(page.getByRole("button", { name: "Region name copied" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-copied", "US - Chicago");
@@ -219,7 +239,7 @@ test("simple view keeps the answer box, lists every region after a test and stay
   await expect(heavier).toBeVisible();
 
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await expect(lists).toBeVisible();
   await expect(page.locator("#list li").first()).toContainText("Mbps");
 
@@ -280,7 +300,7 @@ test("runs a whole test under the site's real security headers", async ({ page }
   }
   await page.getByRole("button", { name: "Dark theme" }).click();
   await page.getByRole("button", { name: "Find my fastest server" }).click();
-  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 20_000 });
+  await expect(page.locator("#best")).toHaveText("US - Chicago", { timeout: 30_000 });
   await page.getByRole("button", { name: "Copy region name" }).click();
   expect(errors).toEqual([]);
 });

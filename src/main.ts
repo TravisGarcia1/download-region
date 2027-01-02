@@ -14,6 +14,7 @@ import {
   SHARED_TEST,
   SHORT_ROUNDS_BYTES,
   SHORT_TEST,
+  SLOW_LINE_TEST,
   downloadSpeed,
   pingAll,
   type TestSize,
@@ -138,6 +139,16 @@ function downloadedNote(sameSpeed: number): string {
     : "Real Steam game data, measured on your connection just now. Highest speed first.";
 }
 
+function rankedBy(ranked: readonly RegionResult[], chunksOk: boolean): string {
+  if (!chunksOk) {
+    return "Steam's test files are unavailable right now, so regions are ranked by response time only.";
+  }
+  const sameSpeed = sameSpeedAsTop(ranked).length;
+  return sameSpeed === 0
+    ? "No full download finished, so this ranking is less certain. Try again in a minute."
+    : downloadedNote(sameSpeed);
+}
+
 function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean, shared: boolean): void {
   const all: BoardRow[] = ranked.map((r, i) => ({
     cell: r.region.cell,
@@ -160,9 +171,7 @@ function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean, shared:
     REGIONS.length,
   );
   drawMap(map, all);
-  rankNote.textContent = chunksOk
-    ? downloadedNote(sameSpeedAsTop(ranked).length)
-    : "Steam's test files are unavailable right now, so regions are ranked by response time only.";
+  rankNote.textContent = rankedBy(ranked, chunksOk);
   const sampled = ranked.some((r) => r.shortMbps !== undefined);
   restTitle.textContent = sampled ? "Short download" : "Response time only";
   const shortNote = shared
@@ -227,7 +236,8 @@ async function measure(size: TestSize): Promise<RegionResult[]> {
     const unit = together ? "Mbps combined" : "Mbps";
     setProgress("Downloading from every region", downloadProgress(doneMs, totalMs));
     setReadout("0", `${unit}, ${String(next)} of ${String(sampled.length)} regions done`);
-    const mbps = await sampleTogether(group, together ? SHARED_TEST : SHORT_TEST);
+    const aloneTest = next === 0 ? SHORT_TEST : SLOW_LINE_TEST;
+    const mbps = await sampleTogether(group, together ? SHARED_TEST : aloneTest);
     lineMbps = Math.max(lineMbps, mbps);
     (together ? shared : alone).push(...group);
     next += group.length;
