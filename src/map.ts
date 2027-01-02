@@ -1,9 +1,9 @@
-import { speedText, type BoardRow } from "./board";
+import { AREAS, placeName, regionsByArea } from "./regions";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const QUICK_MS = 60;
-const SLOW_MS = 130;
-const LABEL_FLIP_X = 800;
+const ZOOM_MS = 600;
+
+type Box = readonly [x: number, y: number, width: number, height: number];
 
 // Positions on public/world.svg (Equal Earth, centred on 10°E, 1000 x 470), by Steam cell id.
 export const MAP_POINTS: Readonly<Record<number, readonly [number, number]>> = {
@@ -33,79 +33,88 @@ export const MAP_POINTS: Readonly<Record<number, readonly [number, number]>> = {
   127: [620.1, 164.7],
 };
 
-function shape(tag: string, attrs: Record<string, string | number>): SVGElement {
+const WORLD: Box = [95, 25, 815, 405];
+const AREA_BOXES: Readonly<Record<string, Box>> = {
+  "North America": [120, 62, 220, 160],
+  "South America": [205, 275, 200, 140],
+  Europe: [452, 46, 100, 58],
+  "Africa and Middle East": [470, 140, 240, 240],
+  "Asia Pacific": [680, 105, 260, 300],
+};
+const LABEL_ON_LEFT = new Set([4, 14, 52, 64, 117]);
+
+function shape(tag: string, attrs: Record<string, string>): SVGElement {
   const node = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   return node;
 }
 
-function spotClass(row: BoardRow): string {
-  if (row.pingMs === undefined) return "spot";
-  if (row.pingMs < QUICK_MS) return "spot spot-quick";
-  return row.pingMs < SLOW_MS ? "spot spot-mid" : "spot spot-slow";
+function dot(cell: number, name: string): SVGElement[] {
+  const [x, y] = MAP_POINTS[cell] ?? [0, 0];
+  const group = shape("g", {
+    "data-cell": String(cell),
+    "data-state": "idle",
+    transform: `translate(${String(x)} ${String(y)})`,
+  });
+  const left = LABEL_ON_LEFT.has(cell);
+  const label = shape("text", { class: left ? "label label-left" : "label" });
+  const number = shape("tspan", { class: "number" });
+  label.append(`${placeName(name)} `, number);
+  group.append(shape("circle", { class: "dot" }), label);
+  return [group];
 }
 
-const LABEL_WIDTH = 170;
-
-function labelSide(x: number, y: number, others: readonly (readonly [number, number])[]): 1 | -1 {
-  if (x > LABEL_FLIP_X) return -1;
-  const crowd = (side: 1 | -1): number =>
-    others.filter(([ox, oy]) => {
-      const dx = (ox - x) * side;
-      return dx > 0 && dx < LABEL_WIDTH && y - oy > -12 && y - oy < 70;
-    }).length;
-  return crowd(-1) < crowd(1) ? -1 : 1;
+export interface RegionMap {
+  showWorld: () => void;
+  showAreaOf: (cell: number) => void;
 }
 
-function pin(x: number, y: number, row: BoardRow, flip: 1 | -1): SVGElement[] {
-  const tx = x + flip * 36;
-  const anchor = flip > 0 ? "start" : "end";
-  const name = shape("text", { x: tx, y: y - 38, "text-anchor": anchor, "font-size": 22 });
-  name.setAttribute("class", "pin-name");
-  name.textContent = row.name.split(" - ").at(-1) ?? row.name;
-  const parts = [
-    shape("circle", { cx: x, cy: y, r: 15, class: "halo" }),
-    shape("circle", { cx: x, cy: y, r: 7, class: "spot spot-pick" }),
-    shape("line", {
-      x1: x + flip * 9,
-      y1: y - 9,
-      x2: x + flip * 30,
-      y2: y - 30,
-      class: "pin-line",
-    }),
-    name,
-  ];
-  if (row.mbps !== undefined) {
-    const speed = shape("text", { x: tx, y: y - 17, "text-anchor": anchor, "font-size": 19 });
-    speed.setAttribute("class", "pin-speed");
-    speed.textContent = `${speedText(row)} Mbps`;
-    parts.push(speed);
-  }
-  return parts;
-}
+export function setUpMap(svg: SVGSVGElement, dots: SVGElement): RegionMap {
+  dots.append(...regionsByArea().flatMap((r) => dot(r.cell, r.name)));
+  let box = WORLD;
+  let zoom = 0;
 
-export function drawMap(svg: SVGSVGElement, rows: readonly BoardRow[]): void {
-  const shapes: SVGElement[] = [];
-  let pick: SVGElement[] = [];
-  const others = rows
-    .filter((r) => r.rank !== 1)
-    .flatMap((r) => {
-      const point = MAP_POINTS[r.cell];
-      return point ? [point] : [];
-    });
-  for (const row of rows) {
-    const point = MAP_POINTS[row.cell];
-    if (!point) continue;
-    const [x, y] = point;
-    if (row.rank === 1) {
-      pick = pin(x, y, row, labelSide(x, y, others));
-      continue;
+  // Dots and labels keep their size on screen at every zoom, so the style sheet needs to know how
+  // much of the map one pixel covers.
+  const draw = () => {
+    const { width, height } = svg.getBoundingClientRect();
+    if (width === 0) return;
+    svg.setAttribute("viewBox", box.join(" "));
+    svg.style.setProperty("--px", String(Math.max(box[2] / width, box[3] / height)));
+  };
+  new ResizeObserver(draw).observe(svg);
+
+  const zoomTo = (target: Box) => {
+    cancelAnimationFrame(zoom);
+    const from = box;
+    const start = performance.now();
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = (now: number) => {
+      const t = still ? 1 : Math.min(1, Math.max(0, now - start) / ZOOM_MS);
+      const eased = 1 - (1 - t) ** 3;
+      const between = (i: 0 | 1 | 2 | 3) => from[i] + (target[i] - from[i]) * eased;
+      box = [between(0), between(1), between(2), between(3)];
+      draw();
+      if (t < 1) zoom = requestAnimationFrame(step);
+    };
+    zoom = requestAnimationFrame(step);
+  };
+
+  const label = (cells: readonly number[]) => {
+    for (const node of dots.querySelectorAll<SVGElement>("[data-cell]")) {
+      node.classList.toggle("labelled", cells.includes(Number(node.dataset.cell)));
     }
-    if (row.state === "downloading" || row.state === "sampling") {
-      shapes.push(shape("circle", { cx: x, cy: y, r: 11, class: "spot spot-downloading" }));
-    }
-    const r = row.mbps === undefined ? 4.5 : 5.5;
-    shapes.push(shape("circle", { cx: x, cy: y, r, class: spotClass(row) }));
-  }
-  svg.replaceChildren(...shapes, ...pick);
+  };
+
+  return {
+    showWorld() {
+      label([]);
+      zoomTo(WORLD);
+    },
+    showAreaOf(cell) {
+      const area = AREAS.find((a) => a.cells.includes(cell));
+      label(area?.cells ?? []);
+      zoomTo((area && AREA_BOXES[area.name]) ?? WORLD);
+    },
+  };
 }

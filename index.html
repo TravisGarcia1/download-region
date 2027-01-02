@@ -22,7 +22,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Download Region: find your best Steam download region, over a world map of Steam's regions."
+      content="Download Region: find your best Steam download region. A bar for each region, with the fastest ending in an arrow."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
@@ -53,8 +53,7 @@
       }
     </script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f7f6f6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#120d0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#1b2838" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -65,312 +64,146 @@
   <body>
     <a href="#main" class="skip">Skip to the test</a>
 
-    <header class="wrap flex h-16 items-center justify-between sm:h-19">
-      <a href="/" class="brand" translate="no">Download Region</a>
-      <div class="flex items-center gap-1.5 sm:gap-4">
-        <a href="#about" class="link max-sm:hidden!">How it works</a>
-        <button id="simple" type="button" role="switch" aria-checked="false" class="switch">
-          <span>Simple<span class="max-sm:hidden"> view</span></span>
-          <span class="switch-track" aria-hidden="true"></span>
-        </button>
-        <button
-          id="theme"
-          type="button"
-          class="theme"
-          aria-label="Dark theme"
-          aria-pressed="false"
-          title="Switch to dark theme"
-        >
-          <svg
-            class="icon sun"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-            />
-          </svg>
-          <svg
-            class="icon moon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-          </svg>
-        </button>
-      </div>
-    </header>
+    <!-- site header -->
 
-    <main id="main" class="wrap">
-      <div class="map" aria-hidden="true">
-        <div class="land"></div>
-        <svg id="map" viewBox="0 0 1000 470"></svg>
-      </div>
+    <main id="main">
+      <div class="test">
+        <section class="tool band" aria-labelledby="title">
+          <div class="wrap answer">
+            <div id="stage" class="stage">
+              <div id="idle" class="grid gap-4">
+                <h1 id="title" class="headline">Find your best Steam download region</h1>
+                <p class="facts">
+                  One click downloads real game data from every Steam region, measures your speed,
+                  and tells you which region to pick.
+                </p>
+              </div>
 
-      <section class="answer" aria-labelledby="title">
-        <div id="stage" class="stage">
-          <div id="idle" class="grid content-end gap-6">
-            <h1 id="title" class="headline">Find your best Steam download region</h1>
-            <p class="facts">
-              One click downloads real game data from every Steam region, measures your speed, and
-              tells you which region to pick.
-            </p>
-          </div>
+              <div id="running" class="grid gap-3" inert>
+                <p id="status" class="lead" tabindex="-1">Getting Steam's server list</p>
+                <p class="readout" aria-hidden="true">
+                  <span id="readout">0</span>
+                </p>
+                <p id="readout-label" class="facts"></p>
+              </div>
 
-          <div id="running" class="grid content-end gap-4" inert>
-            <p id="status" class="lead" tabindex="-1">Getting Steam's server list</p>
-            <p class="readout" aria-hidden="true">
-              <span id="readout">0</span>
-            </p>
-            <p id="readout-label" class="facts min-h-[3.1em] sm:min-h-[1.55em]"></p>
-          </div>
+              <div id="result" class="grid gap-3" inert>
+                <p class="named" role="heading" aria-level="1">
+                  <span class="lead">Set Steam's download region to</span>
+                  <span id="best" tabindex="-1" class="display fit" translate="no"></span>
+                </p>
+                <p class="facts">
+                  <span id="speed-stat"><b id="best-speed"></b> download and </span
+                  ><b id="best-ms"></b> response, measured on your connection just now.
+                  <span id="gain"></span>
+                </p>
+              </div>
 
-          <div id="result" class="grid content-end gap-5" inert>
-            <p class="named">
-              <span class="lead">Set Steam's download region to</span>
-              <span id="best" tabindex="-1" class="display fit text-answer" translate="no"></span>
-            </p>
-            <p class="facts min-h-[4.65em] sm:min-h-[3.1em]">
-              <span id="speed-stat"><b id="best-speed"></b> download and </span
-              ><b id="best-ms"></b> response, measured on your connection just now.
-            </p>
-          </div>
+              <div id="error" class="grid gap-3" inert>
+                <p class="lead">The test stopped</p>
+                <p id="error-text" tabindex="-1" class="text-2xl font-bold"></p>
+              </div>
+            </div>
 
-          <div id="error" class="grid content-end gap-4" inert>
-            <p class="lead">The test stopped</p>
-            <p id="error-text" tabindex="-1" class="text-2xl font-bold"></p>
-          </div>
-        </div>
-
-        <div class="side">
-          <div id="start" class="grid gap-3 lg:justify-items-end">
-            <button id="run" type="button" class="btn-primary">Find my fastest server</button>
-            <p class="text-[0.9375rem] text-muted">30 seconds to 2 minutes, up to 400&nbsp;MB.</p>
-            <button id="run-full" type="button" class="text-link">
-              Run a heavier test for fast connections, up to 700&nbsp;MB
-            </button>
-          </div>
-          <div
-            id="progress"
-            class="track h-1.5 w-full lg:w-80"
-            role="progressbar"
-            aria-label="Test progress"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="0"
-            inert
-          >
-            <div id="bar" class="fill"></div>
-          </div>
-          <div id="actions" class="grid gap-5 lg:justify-items-end" inert>
-            <div class="flex flex-wrap gap-3">
-              <button id="copy" type="button" class="btn-primary">
-                <svg
-                  class="icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
+            <div class="side">
+              <div id="start">
+                <button id="run" type="button" class="btn-primary">Find my fastest server</button>
+                <p class="hint">30 seconds to 2 minutes, up to 400&nbsp;MB.</p>
+                <button id="run-full" type="button" class="text-link">
+                  Run a heavier test for fast connections, up to 700&nbsp;MB
+                </button>
+              </div>
+              <div id="busy" inert>
+                <div
+                  id="progress"
+                  class="track"
+                  role="progressbar"
+                  aria-label="Test progress"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
                 >
-                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                </svg>
-                <span id="copy-text">Copy region name</span>
-              </button>
-              <button id="again" type="button" class="btn-quiet">
-                <svg
-                  class="icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                Test again
+                  <div id="bar" class="fill"></div>
+                </div>
+                <button id="stop" type="button" class="btn-quiet">Stop the test</button>
+              </div>
+              <div id="actions" inert>
+                <div class="flex flex-wrap gap-3">
+                  <a href="steam://settings/downloads" class="btn-primary open-steam"
+                    >Open Steam's download settings</a
+                  >
+                  <button id="copy" type="button" class="btn-quiet">
+                    <svg
+                      class="icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                    </svg>
+                    <span id="copy-text">Copy region name</span>
+                  </button>
+                </div>
+                <p class="hint">
+                  By hand: open Steam's Settings, then Downloads, and pick it under Download Region.
+                  Restart Steam to use it.
+                </p>
+                <div class="flex flex-wrap gap-x-6">
+                  <button id="again" type="button" class="text-link">Test again</button>
+                  <button id="again-full" type="button" class="text-link">
+                    Run the heavier test, up to 700&nbsp;MB
+                  </button>
+                </div>
+              </div>
+              <div id="error-actions" inert>
+                <button id="retry" type="button" class="btn-primary">Try again</button>
+              </div>
+            </div>
+            <p id="announce" class="sr-only" aria-live="polite"></p>
+          </div>
+
+          <div class="wrap picture">
+            <div class="picture-bar">
+              <p id="lanes-note" aria-hidden="true">Longer is faster. Speeds in Mbps.</p>
+              <button id="map-view" type="button" role="switch" aria-checked="false" class="switch">
+                <span>Map view</span>
+                <span class="switch-track" aria-hidden="true"></span>
               </button>
             </div>
-            <p class="path">
-              <span class="text-muted">In Steam:</span>
-              <span>Settings</span>
-              <svg
-                class="chev"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.25"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m9 18 6-6-6-6" />
+            <div id="lanes" class="lanes" aria-hidden="true"><!-- lanes --></div>
+            <div class="sea" aria-hidden="true">
+              <svg id="map" class="map" viewBox="95 25 815 405">
+                <mask id="land"><image href="/world.svg" width="1000" height="470" /></mask>
+                <rect class="land" width="1000" height="470" mask="url(#land)" />
+                <g id="dots"></g>
               </svg>
-              <span>Downloads</span>
-              <svg
-                class="chev"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.25"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-              <span>Download Region</span>
-            </p>
+            </div>
           </div>
-          <div id="error-actions" inert>
-            <button id="retry" type="button" class="btn-primary">Try again</button>
-          </div>
-        </div>
-        <div id="capped-note" class="grid justify-items-start gap-1 lg:col-start-1" inert>
-          <p class="text-muted">
-            The quick test hit its 50 MB limit early, so your speed is at least this.
-          </p>
-          <button id="again-full" type="button" class="text-link">
-            Run the heavier test to measure your full speed
-          </button>
-        </div>
-        <p id="announce" class="sr-only" aria-live="polite"></p>
-      </section>
+        </section>
 
-      <section class="lists" aria-label="Results by region">
-        <div>
-          <h2 id="board-title">Downloaded</h2>
-          <p id="rank-note" class="mt-1.5 min-h-[4.65em] text-muted sm:min-h-[3.1em]">
-            The 3 fastest get a full download test here.
+        <section class="wrap regions-panel" aria-labelledby="list-title">
+          <h2 id="list-title">Every region it tests</h2>
+          <p id="rank-note" class="note">
+            Each one downloads a little real game data. The 3 fastest then get a full test.
           </p>
-          <ol id="list" class="downloaded"></ol>
-        </div>
-        <div>
-          <h2 id="rest-title">Short download</h2>
-          <p id="rest-note" class="mt-1.5 min-h-[3.1em] text-muted sm:min-h-[1.55em]">
-            Every Steam region downloads a little real game data first.
-          </p>
-          <ol id="rest" class="rest"></ol>
-        </div>
-      </section>
+          <ol id="list" class="list">
+            <!-- regions -->
+          </ol>
+        </section>
+      </div>
 
-      <details id="about" class="how">
-        <summary>
-          <h2>How the test works</h2>
-          <svg
-            class="icon fold"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </summary>
-        <div class="how-text">
-          <p>
-            Your browser times how quickly each Steam download region answers, then downloads a
-            little real Steam game data from every region. The three fastest get a longer download,
-            and the speed shown is what your connection actually got from each one.
-          </p>
-          <p>
-            Steam can still switch servers during a download, so treat the answer as the best region
-            to start from. The page talks only to this site and to Steam's servers on
-            steamcontent.com. You don't sign in, and the site keeps nothing about you.
-            <a href="/about/">More on how it measures and who makes it</a>.
-          </p>
-        </div>
-      </details>
-
-      <details id="questions" class="how">
-        <summary>
-          <h2>Questions</h2>
-          <svg
-            class="icon fold"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </summary>
-        <div class="how-text faq">
-          <div>
-            <h3>How do I change my Steam download region?</h3>
-            <p>
-              In Steam, open Settings, then Downloads, and choose a region under Download Region.
-              Steam switches to it the next time it starts, so restart Steam afterwards.
-            </p>
-          </div>
-          <div>
-            <h3>Is the closest region always the fastest?</h3>
-            <p>
-              Often, but not always. A busy region, or a long route through your internet provider,
-              can make a farther region faster. That's why the test downloads real game data from
-              every region instead of trusting response time alone.
-              <a href="/best-steam-download-region/">More on picking a region</a>.
-            </p>
-          </div>
-          <div>
-            <h3>Why did a different region win this time?</h3>
-            <p>
-              Everyone downloading at that moment shares Steam's servers, and your own connection
-              changes through the day. Speeds within 15% of each other count as a tie, so if two
-              regions trade places, either one is a good pick.
-            </p>
-          </div>
-          <div>
-            <h3>Will Steam only use the region I pick?</h3>
-            <p>
-              No. Steam starts with that region, but one download can also pull from other servers,
-              including your internet provider's own Steam cache. Picking a good region gives it the
-              best place to start.
-            </p>
-          </div>
-          <div>
-            <h3>Can I run the test on my phone?</h3>
-            <p>
-              Run it on the computer where you use Steam. A phone measures its own connection, which
-              can be very different from your PC's, especially on mobile data.
-            </p>
-          </div>
-          <div>
-            <h3>Is this made by Valve?</h3>
-            <p>
-              No. Download Region is an independent tool, not affiliated with Valve. It uses Steam's
-              public server list and public game files, and you never sign in.
-            </p>
-          </div>
-        </div>
-      </details>
-
-      <section class="guides" aria-labelledby="guides-title">
+      <section class="wrap guides" aria-labelledby="guides-title">
         <h2 id="guides-title">Steam download guides</h2>
         <ul>
+          <li>
+            <a href="/best-steam-download-region/#place">Which region is closest to you?</a>
+            <p>Pick your state or country to see the regions worth trying first.</p>
+          </li>
           <li>
             <a href="/best-steam-download-region/">Which Steam download region is best?</a>
             <p>Why the closest isn't always the best, and every region that has its own servers.</p>
@@ -385,23 +218,121 @@
           </li>
         </ul>
       </section>
+
+      <section class="app-strip">
+        <div class="wrap">
+          <div>
+            <h2>Let the Windows app keep it set</h2>
+            <p>
+              It's free. It runs this test every 12&nbsp;hours and switches Steam to a region that
+              tests at least 25% faster. It asks before restarting Steam.
+            </p>
+          </div>
+          <a href="/app/" class="btn-quiet">See the Windows app</a>
+        </div>
+      </section>
+
+      <div class="wrap folds">
+        <details id="about" class="how">
+          <summary>
+            <h2>How the test works</h2>
+            <svg
+              class="icon fold"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div class="how-text">
+            <p>
+              Your browser times how quickly each Steam download region answers, then downloads a
+              little real Steam game data from every region. The three fastest get a longer
+              download, and the speed shown is what your connection actually got from each one.
+            </p>
+            <p>
+              Steam can still switch servers during a download, so treat the answer as the best
+              region to start from. The page talks only to this site and to Steam's servers on
+              steamcontent.com. You don't sign in, and the site keeps nothing about you.
+              <a href="/about/">More on how it measures and who makes it</a>.
+            </p>
+          </div>
+        </details>
+
+        <details id="questions" class="how">
+          <summary>
+            <h2>Questions</h2>
+            <svg
+              class="icon fold"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div class="how-text faq">
+            <div>
+              <h3>How do I change my Steam download region?</h3>
+              <p>
+                In Steam, open Settings, then Downloads, and choose a region under Download Region.
+                Steam switches to it the next time it starts, so restart Steam afterwards.
+              </p>
+            </div>
+            <div>
+              <h3>Is the closest region always the fastest?</h3>
+              <p>
+                Often, but not always. A busy region, or a long route through your internet
+                provider, can make a farther region faster. That's why the test downloads real game
+                data from every region instead of trusting response time alone.
+                <a href="/best-steam-download-region/">More on picking a region</a>.
+              </p>
+            </div>
+            <div>
+              <h3>Why did a different region win this time?</h3>
+              <p>
+                Everyone downloading at that moment shares Steam's servers, and your own connection
+                changes through the day. Speeds within 15% of each other count as a tie, so if two
+                regions trade places, either one is a good pick.
+              </p>
+            </div>
+            <div>
+              <h3>Will Steam only use the region I pick?</h3>
+              <p>
+                No. Steam starts with that region, but one download can also pull from other
+                servers, including your internet provider's own Steam cache. Picking a good region
+                gives it the best place to start.
+              </p>
+            </div>
+            <div>
+              <h3>Can I run the test on my phone?</h3>
+              <p>
+                Run it on the computer where you use Steam. A phone measures its own connection,
+                which can be very different from your PC's, especially on mobile data.
+              </p>
+            </div>
+            <div>
+              <h3>Is this made by Valve?</h3>
+              <p>
+                No. Download Region is an independent tool, not affiliated with Valve. It uses
+                Steam's public server list and public game files, and you never sign in.
+              </p>
+            </div>
+          </div>
+        </details>
+      </div>
     </main>
 
-    <footer class="wrap">
-      <div
-        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-6 text-sm text-muted"
-      >
-        <span translate="no">Download Region</span>
-        <nav aria-label="More pages" class="flex flex-wrap gap-x-5">
-          <a href="/app/" class="foot-link">Windows app</a>
-          <a href="/slow-steam-downloads/" class="foot-link">Slow downloads</a>
-          <a href="/about/" class="foot-link">About</a>
-          <a href="/privacy/" class="foot-link">Privacy</a>
-          <a href="/terms/" class="foot-link">Terms</a>
-        </nav>
-        <span>Not affiliated with Valve or Steam.</span>
-      </div>
-    </footer>
+    <!-- site footer -->
 
     <script type="module" src="/src/main.ts"></script>
   </body>
