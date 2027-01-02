@@ -24,6 +24,8 @@ window, and `download-region.exe` is a command-line test tool built on the same 
     nothing changes on its own.
 - When another region comes out on top by less than that, the window recommends staying on the
   current one and says why. A button switches anyway. Nothing switches by itself.
+- The window draws every region's last reading as a lane, or on a world map, with an arrow on the
+  region it recommends. Hover a lane or a dot for its speed and response time.
 - It never restarts Steam without a click, and never during a game.
 - After its first change, the window shows the region Steam used before and a button that restores
   it (or lets Steam pick again, when Steam had picked the region itself).

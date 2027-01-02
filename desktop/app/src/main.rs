@@ -149,8 +149,11 @@ fn show(app: &AppHandle) {
     } else {
         let _ = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App("index.html".into()))
             .title("Download Region")
-            .inner_size(460.0, 720.0)
+            .inner_size(460.0, 760.0)
             .min_inner_size(360.0, 520.0)
+            .decorations(false)
+            .shadow(true)
+            .maximizable(false)
             .prevent_overflow()
             .center()
             .build();

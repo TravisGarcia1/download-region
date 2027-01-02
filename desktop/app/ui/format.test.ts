@@ -52,7 +52,7 @@ describe("rankingNote", () => {
     expect(rankingNote([closer, faster])).toBe(
       "US - Chicago goes first. It's about as fast as US - Seattle and responds sooner.",
     );
-    expect(rankingNote([faster, closer])).toBe("Fastest first.");
+    expect(rankingNote([faster, closer])).toBe("No other region tested faster.");
   });
 });
 

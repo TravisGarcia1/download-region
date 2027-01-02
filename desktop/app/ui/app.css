@@ -1,30 +1,47 @@
 @import "tailwindcss" source(".");
 @import "../../../src/tokens.css";
 
+@theme {
+  --color-close: #c42b1c;
+  --color-on-close: #ffffff;
+}
+
 :root {
+  --finish: cubic-bezier(0.19, 1, 0.22, 1);
+
   color-scheme: light dark;
   accent-color: var(--color-accent);
 }
 
+/* Everything inside the band uses the same token names, as on the site. */
+.band {
+  --color-bg: var(--color-band);
+  --color-ink: var(--color-band-ink);
+  --color-muted: var(--color-band-muted);
+  --color-line: var(--color-band-line);
+  --color-track: var(--color-band-track);
+  --color-accent: var(--color-band-accent);
+  --color-on-accent: var(--color-band-on-accent);
+  --color-focus: var(--color-band-accent);
+
+  @apply bg-bg text-ink;
+}
+
 body {
-  @apply bg-bg font-sans text-ink antialiased;
+  @apply grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-bg font-sans text-ink antialiased;
   font-size: 0.9375rem;
-  line-height: 1.5;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.shell {
-  @apply mx-auto flex max-w-[34rem] flex-col gap-9 px-6 pt-5 pb-10;
-}
-
-.brand {
-  @apply text-sm font-extrabold;
-  font-stretch: 112%;
 }
 
 .muted {
@@ -35,38 +52,303 @@ body {
   @apply text-[0.8125rem] leading-snug;
 }
 
-.region {
-  @apply mt-1 text-[2.625rem] leading-[1.02] font-extrabold text-answer;
-  font-stretch: 120%;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
+.titlebar {
+  @apply flex h-10 items-stretch pl-3.5;
 }
 
-.status {
-  @apply mt-3 min-h-[3em];
-}
-
-.heading {
-  @apply text-base font-bold;
+.brand {
+  @apply mr-auto flex items-center gap-2 text-sm font-bold whitespace-nowrap;
   font-stretch: 108%;
 }
 
-.offer {
-  @apply flex flex-col gap-3 border-t border-line pt-5;
+.mark {
+  @apply pointer-events-none size-[1.125rem];
 }
 
-.offer-title {
-  @apply text-xl leading-tight font-extrabold;
-  font-stretch: 112%;
-  text-wrap: balance;
+.mark-bars {
+  @apply fill-muted;
+}
+
+.mark-arrow {
+  @apply fill-accent;
+}
+
+.tool {
+  @apply inline-flex min-w-11 items-center justify-center gap-1.5 px-2.5 text-[0.8125rem] transition-colors duration-150 hover:bg-track focus-visible:-outline-offset-3;
+}
+
+.close:hover {
+  @apply bg-close text-on-close;
+}
+
+.icon {
+  @apply size-4 fill-none stroke-current stroke-2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-map] .to-map,
+:root:not([data-map]) .to-lanes {
+  @apply hidden;
+}
+
+.page {
+  @apply overflow-y-auto;
+}
+
+.race {
+  @apply relative grid px-4 pt-0.5;
+  height: clamp(9rem, 100dvh - 35.125rem, 20rem);
+
+  & > :is(.lanes, .map) {
+    grid-area: 1 / 1;
+  }
+}
+
+.lanes,
+.map,
+.map > svg {
+  @apply size-full min-h-0 min-w-0;
+}
+
+:root[data-map] .lanes,
+:root:not([data-map]) .map {
+  @apply hidden;
+}
+
+.lanes {
+  @apply flex gap-0.5;
+  container-type: size;
+}
+
+/* The bar leaves room below it for the winner's arrowhead and number. */
+.lane {
+  --reach: calc(var(--share, 0) * (100cqh - 2.75rem));
+
+  @apply relative min-w-0 flex-1 bg-track;
+}
+
+.area-start {
+  @apply ml-1;
+}
+
+.lane .bar {
+  @apply absolute inset-x-0 top-0 h-[calc(100cqh-2.75rem)] origin-top rounded-none bg-line transition-transform duration-300 ease-out;
+  transform: scaleY(var(--share, 0));
+}
+
+.lane .name {
+  @apply absolute top-2 left-1/2 -translate-x-1/2 rotate-180 text-[0.78125rem] leading-none whitespace-nowrap max-[25rem]:text-[0.6875rem];
+  writing-mode: vertical-rl;
+}
+
+.number {
+  @apply absolute top-1.5 left-1/2 text-xs leading-none font-bold opacity-0 transition-transform duration-300 ease-out;
+  transform: translate(-50%, var(--reach));
+}
+
+.lane.current {
+  @apply z-1;
+
+  & > .name {
+    @apply font-bold;
+  }
+
+  /* The cap under the bar. */
+  &.read:not(.pick)::after {
+    @apply absolute inset-x-0 -top-[3px] h-[3px] bg-ink transition-transform duration-300 ease-out;
+    content: "";
+    transform: translateY(var(--reach));
+  }
+
+  &.read .number {
+    @apply opacity-100 [@media(max-height:40rem)]:opacity-0;
+  }
+
+  /* Inside the bar, where a neighbour's arrowhead can't cover it. */
+  &.long:not(.pick) .number {
+    @apply -top-4.5;
+  }
+}
+
+.light {
+  @apply absolute inset-0 hidden overflow-hidden;
+
+  .testing > & {
+    @apply block;
+  }
+
+  &::after {
+    @apply absolute inset-0 opacity-45;
+    background: linear-gradient(transparent, var(--color-accent), transparent);
+    content: "";
+    animation: run 1100ms linear infinite;
+  }
+}
+
+/* A dark copy of the name, cut off where the bright bar ends. */
+.on-bar {
+  @apply absolute inset-0 hidden text-on-accent;
+  clip-path: inset(0 0 calc(100% - var(--reach)));
+
+  .pick > & {
+    @apply block;
+  }
+}
+
+.lane.pick {
+  @apply z-2;
+
+  & .name {
+    @apply font-bold;
+  }
+
+  & .bar {
+    @apply bg-accent duration-800;
+    transition-timing-function: var(--finish);
+  }
+
+  &::after {
+    @apply absolute top-0 -left-[45%] h-4 w-[190%] bg-accent;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    content: "";
+    transform: translateY(calc(var(--reach) - 0.5px));
+    animation: shoot 800ms var(--finish);
+  }
+
+  & .number {
+    @apply top-5 text-[0.9375rem] font-extrabold opacity-100 duration-800;
+    transition-timing-function: var(--finish);
+  }
+}
+
+@keyframes run {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes shoot {
+  from {
+    transform: translateY(0);
+  }
+}
+
+.land {
+  @apply fill-line opacity-60;
+}
+
+.map mask {
+  mask-type: alpha;
+}
+
+.map circle {
+  @apply fill-line stroke-bg stroke-3;
+
+  &.read {
+    @apply fill-muted;
+  }
+
+  &.current {
+    @apply fill-ink;
+  }
+
+  &.testing {
+    @apply fill-bg stroke-accent stroke-6;
+  }
+
+  &.pick {
+    @apply fill-accent;
+  }
+}
+
+.map text {
+  @apply fill-ink stroke-bg stroke-7 text-[1.5rem] font-bold;
+  paint-order: stroke;
+  stroke-linejoin: round;
+
+  &.pick {
+    @apply text-[1.75rem] font-extrabold;
+    text-anchor: middle;
+  }
+
+  &.left {
+    text-anchor: end;
+  }
+}
+
+.pin {
+  @apply fill-accent stroke-bg stroke-3;
+}
+
+.flyer {
+  @apply pointer-events-none fixed top-0 left-0 z-10 size-[100px] origin-top-left bg-line;
+
+  &.pick {
+    @apply bg-accent;
+  }
+}
+
+.readout {
+  @apply pointer-events-none absolute right-0 bottom-0 z-3 rounded-tl bg-bg px-2.5 py-1 text-[0.8125rem] empty:hidden;
+}
+
+.answer {
+  @apply px-5 pt-2 pb-2.5;
+}
+
+/* Long names shrink to stay on one line: each letter is about 0.62em wide. */
+.region {
+  @apply flex h-12 items-center overflow-hidden leading-none font-extrabold whitespace-nowrap;
+  font-size: min(2.4375rem, calc((100vw - 2.5rem) / (var(--chars, 12) * 0.64)));
+  font-stretch: 118%;
+  letter-spacing: -0.03em;
+
+  & > span {
+    @apply pb-1;
+    animation: rise 700ms var(--finish);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(3rem);
+  }
+}
+
+.status {
+  @apply min-h-[1lh];
+}
+
+/* The three states share one cell, so switching between them moves nothing below. */
+.panels {
+  @apply grid px-5 pt-3.5;
+}
+
+.panel {
+  @apply flex min-h-[9.5rem] max-[26rem]:min-h-[14.5rem] flex-col gap-2 transition-opacity duration-150;
+  grid-area: 1 / 1;
+
+  &[inert] {
+    @apply invisible opacity-0;
+  }
+}
+
+.title {
+  @apply text-lg leading-tight font-extrabold text-balance;
+  font-stretch: 108%;
 }
 
 .actions {
-  @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  @apply flex flex-wrap items-center gap-x-2 gap-y-1;
 }
 
 .button {
-  @apply inline-flex min-h-11 items-center rounded-md px-5 font-semibold transition-colors duration-150 disabled:cursor-default;
+  @apply inline-flex min-h-11 items-center self-start rounded-md px-4.5 font-semibold transition-colors duration-150 disabled:cursor-default;
 }
 
 .primary {
@@ -78,85 +360,112 @@ body {
 }
 
 .quiet {
-  @apply px-2 text-muted hover:text-ink;
-}
-
-.results {
-  @apply flex flex-col gap-3;
+  @apply px-2.5 text-muted hover:text-ink;
 }
 
 .track {
   @apply h-1.5 overflow-hidden rounded-full bg-track;
 }
 
-.track[data-idle] {
-  visibility: hidden;
+.track > .bar {
+  @apply size-full origin-left bg-accent transition-transform duration-300 ease-out;
 }
 
-.bar {
-  @apply h-full w-0 bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none;
+.results {
+  @apply px-5 pt-2 pb-3;
 }
 
-.note {
-  @apply min-h-[2.5em];
+.caption {
+  @apply pb-1.5 font-bold;
 }
 
 .board {
-  @apply min-h-[11rem] border-t border-line;
-}
-
-.step {
-  @apply border-b border-line py-2.5 text-muted;
+  @apply min-h-[7.875rem];
 }
 
 .row {
-  @apply grid grid-cols-[1fr_auto_4rem] items-baseline gap-3 border-b border-line py-2.5;
+  @apply grid h-[1.9375rem] grid-cols-[minmax(0,1fr)_auto_3.25rem] items-center gap-2.5 border-t border-line;
+
+  & .name {
+    @apply truncate;
+  }
+
+  & .here {
+    @apply ml-2 text-[0.8125rem] text-muted;
+  }
+
+  & .speed {
+    @apply font-semibold;
+  }
+
+  & .ping {
+    @apply text-right text-[0.8125rem] text-muted;
+  }
+
+  &.pick .speed {
+    @apply text-accent;
+  }
 }
 
-.row .name {
-  @apply truncate;
-}
-
-.row .here {
-  @apply ml-2 text-[0.8125rem] text-muted;
-}
-
-.row .speed {
-  @apply text-right font-semibold;
-}
-
-.row .ping {
-  @apply text-right text-[0.8125rem] text-muted;
-}
-
-.board[data-ranked] .row:first-child .speed {
-  @apply text-accent;
+.step {
+  @apply border-t border-line py-1 text-muted;
 }
 
 .notice {
-  @apply min-h-[2.6em] text-[0.875rem] leading-snug;
+  @apply mt-0.5 min-h-[3lh];
 }
 
 .settings {
-  @apply flex flex-col gap-2 border-t border-line pt-5;
+  @apply px-6 pt-3.5 pb-4;
+
+  & .title {
+    @apply text-2xl;
+  }
+
+  & .notice {
+    @apply mt-2;
+  }
 }
 
-.field {
-  @apply mt-1 font-semibold;
+.setting {
+  @apply flex flex-col gap-1.5 border-t border-line py-2.5 first-of-type:border-t-0;
+
+  & label {
+    @apply font-semibold;
+  }
 }
 
 .select {
-  @apply min-h-11 w-full rounded-md border border-rule bg-bg px-3 text-ink;
+  @apply min-h-11 w-full rounded-md border border-rule bg-bg px-2.5 text-ink;
 }
 
 .toggle {
-  @apply mt-2 flex min-h-11 cursor-pointer items-center gap-3;
+  @apply flex min-h-9 cursor-pointer items-center justify-between gap-4;
+
+  & input {
+    @apply relative h-6 w-11 flex-none cursor-pointer appearance-none rounded-full border border-rule transition-colors duration-150 checked:border-accent checked:bg-accent;
+
+    &::after {
+      @apply absolute top-1 left-1 size-3.5 rounded-full bg-rule transition-transform duration-150;
+      content: "";
+    }
+
+    &:checked::after {
+      @apply translate-x-5 bg-on-accent;
+    }
+  }
 }
 
-.toggle input {
-  @apply size-5;
-}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 
-.original {
-  @apply mt-4 flex flex-col gap-3 border-t border-line pt-4;
+  .light::after {
+    @apply opacity-25;
+    background: var(--color-accent);
+  }
 }
