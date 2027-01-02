@@ -29,7 +29,7 @@ const chunkDelayMs: Record<string, number> = {
   ord1: 10,
   lhr1: 1100,
   syd1: 1200,
-  par1: 10,
+  par1: 200,
   tyo1: 1200,
 };
 
