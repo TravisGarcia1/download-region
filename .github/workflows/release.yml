@@ -54,7 +54,7 @@ jobs:
       - run: npm ci
       - run: npm run desktop:ui
       - run: node desktop/app/write-notices.ts
-      - run: npx --no tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
+      - run: npx --no -- tauri build --ci --bundles nsis --config tauri.notices.conf.json -- --locked
         working-directory: desktop/app
       - run: ./desktop/app/check-installer.ps1
         shell: pwsh
@@ -94,7 +94,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VERSION: ${{ needs.build.outputs.version }}
-        run: npx --no tauri signer sign --app-version "$VERSION" "out/${INSTALLER}"
+        run: npx --no -- tauri signer sign --app-version "$VERSION" "out/${INSTALLER}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signature
