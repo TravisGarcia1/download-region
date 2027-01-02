@@ -8,6 +8,7 @@ const row = z.object({
   mbps: z.nullable(z.number()),
   capped: z.boolean(),
   pingMs: z.nullable(z.number()),
+  full: z.boolean(),
 });
 
 const activity = z.discriminatedUnion("kind", [
@@ -17,6 +18,7 @@ const activity = z.discriminatedUnion("kind", [
     round: z.enum(["short", "full"]),
     done: z.int(),
     total: z.int(),
+    testing: z.nullable(z.int()),
     rows: z.array(row),
   }),
   z.object({ kind: z.literal("switching"), slow: z.boolean() }),

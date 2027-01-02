@@ -59,6 +59,7 @@ pub enum Activity {
         round: Round,
         done: usize,
         total: usize,
+        testing: Option<u32>,
         rows: Vec<Row>,
     },
     Switching {

@@ -135,6 +135,7 @@ async fn check(app: &AppHandle, manual: bool) {
         round: Round::Short,
         done: 0,
         total: 0,
+        testing: None,
         rows: Vec::new(),
     };
     if !core.claim(checking) {
@@ -208,29 +209,26 @@ async fn measure(app: &AppHandle, current: Option<u32>) -> Vec<RegionResult> {
     let Ok(client) = http_client() else {
         return Vec::new();
     };
-    survey(
-        &client,
-        current,
-        budget,
-        SPEED_TESTS,
-        |result, round, done, total| {
-            if let Activity::Checking {
-                round: r,
-                done: d,
-                total: t,
-                rows,
-            } = &mut core.lock().activity
-            {
-                *r = round;
-                *d = done;
-                *t = total;
-                if round == Round::Full {
-                    rows.push(Row::from_result(result));
-                }
+    survey(&client, current, budget, SPEED_TESTS, |step| {
+        if let Activity::Checking {
+            round,
+            done,
+            total,
+            testing,
+            rows,
+        } = &mut core.lock().activity
+        {
+            *round = step.round;
+            *done = step.done;
+            *total = step.total;
+            *testing = (!step.finished).then_some(step.region.cell);
+            if step.finished {
+                rows.retain(|row| row.cell != step.region.cell);
+                rows.push(Row::new(step.region, step.round));
             }
-            publish(app);
-        },
-    )
+        }
+        publish(app);
+    })
     .await
 }
 
@@ -258,7 +256,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
             at,
             current: look.current,
             best: policy::recommended(look.current, results),
-            rows: memory::measured_rows(results),
+            rows: memory::rows(results),
             during_download: look.state == SteamState::Downloading,
         });
         if results.iter().all(|r| r.speed.is_none()) {
