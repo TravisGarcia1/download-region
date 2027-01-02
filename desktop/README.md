@@ -22,6 +22,8 @@ window, and `download-region.exe` is a command-line test tool built on the same 
     time Steam is closed, under the same 12-hour rule.
   - Show it here, but don't switch: the window shows the faster region and a switch button, and
     nothing changes on its own.
+- When another region comes out on top by less than that, the window recommends staying on the
+  current one and says why. A button switches anyway. Nothing switches by itself.
 - It never restarts Steam without a click, and never during a game.
 - After its first change, the window shows the region Steam used before and a button that restores
   it (or lets Steam pick again, when Steam had picked the region itself).

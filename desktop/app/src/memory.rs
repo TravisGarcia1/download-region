@@ -14,6 +14,8 @@ pub struct Memory {
 pub struct Check {
     pub at: u64,
     pub current: Option<u32>,
+    #[serde(default)]
+    pub best: Option<u32>,
     pub rows: Vec<Row>,
     pub during_download: bool,
 }
@@ -35,6 +37,9 @@ pub struct Offer {
     pub from: u32,
     pub at: u64,
     pub deferred_at: Option<u64>,
+    // Too small a gain to recommend: the window mentions it, and nothing switches by itself.
+    #[serde(default)]
+    pub small: bool,
 }
 
 impl Row {

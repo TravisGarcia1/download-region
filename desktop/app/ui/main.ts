@@ -1,4 +1,14 @@
-import { nextCheck, ping, rankingNote, speed, steamStatus, updateNote, when } from "./format";
+import {
+  nextCheck,
+  offerTitle,
+  ping,
+  rankingNote,
+  speed,
+  stayReason,
+  steamStatus,
+  updateNote,
+  when,
+} from "./format";
 import {
   type Row,
   type Settings,
@@ -129,21 +139,29 @@ function renderOffer(view: View, now: Date): void {
   const open =
     offer !== null && (!offer.deferred || switching) && view.activity.kind !== "checking";
   ui.offer.hidden = !open;
-  ui.check.classList.toggle("primary", !open);
-  ui.check.classList.toggle("secondary", open);
+  const urgent = open && !offer.small;
+  ui.check.classList.toggle("primary", !urgent);
+  ui.check.classList.toggle("secondary", urgent);
+  ui.switch.classList.toggle("primary", urgent);
+  ui.switch.classList.toggle("secondary", !urgent);
   if (!offer || !open) return;
   const reading = (cell: number) => view.last?.rows.find((row) => row.cell === cell);
   const to = reading(offer.to.cell);
   const from = reading(offer.from.cell);
-  ui.offerTitle.textContent = `${offer.to.name} tested faster`;
+  const advice = offer.small && !switching;
+  ui.offerTitle.textContent = offerTitle(offer, switching);
   ui.offerDetail.textContent =
     to && from
-      ? `${speed(to)} compared with ${speed(from)} on ${offer.from.name}. Checked ${when(offer.at, now)}.`
+      ? advice
+        ? stayReason(to, from)
+        : `${speed(to)} compared with ${speed(from)} on ${offer.from.name}. Checked ${when(offer.at, now)}.`
       : `Checked ${when(offer.at, now)}.`;
   const closed = view.steam === "closed";
   ui.switch.disabled = switching;
-  ui.notNow.hidden = switching;
-  ui.switch.textContent = switching && !closed ? "Restarting Steam" : `Switch to ${offer.to.name}`;
+  ui.notNow.hidden = switching || offer.small;
+  const anyway = offer.small ? " anyway" : "";
+  ui.switch.textContent =
+    switching && !closed ? "Restarting Steam" : `Switch to ${offer.to.name}${anyway}`;
   ui.offerNote.textContent = closed
     ? "Steam is closed, so it uses the new region the next time it starts."
     : view.activity.kind === "switching" && view.activity.slow

@@ -23,6 +23,15 @@ pub enum Action {
     Keep,
     Apply(u32),
     Offer(u32),
+    Mention(u32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Stay,
+    // The named region came out on top, by too little to be worth a switch.
+    StayDespite(u32),
+    Switch(u32),
 }
 
 // Without Steam's log there is no telling whether a game runs, so an unreadable log while
@@ -60,35 +69,51 @@ fn winner(fastest_first: &[&RegionResult]) -> Option<usize> {
     tied().position(|r| r.ping.is_some_and(|ping| ping <= quickest + PING_TIE))
 }
 
-// Steam reads the region only when it starts, so a switch while it runs means a restart. That
-// is the user's call: switch silently only while Steam is closed, offer otherwise, and never
-// interrupt a game.
-pub fn decide(current: u32, results: &[RegionResult], state: SteamState) -> Action {
+pub fn verdict(current: u32, results: &[RegionResult]) -> Verdict {
     let Some((here, now)) = results
         .iter()
         .find(|r| r.cell == current)
         .and_then(|r| Some((r, r.speed?)))
     else {
-        return Action::Keep;
+        return Verdict::Stay;
     };
     // A capped reading counts the ramp-up, which costs a farther region more, and an uncapped one
     // leaves it out. Only a capped region that is no closer can't look faster than it is.
     let comparable = |r: &&RegionResult| {
         !now.capped || (r.speed.is_some_and(|s| s.capped) && r.ping >= here.ping)
     };
-    let Some((best, speed)) = ranked(results.iter().filter(comparable))
-        .first()
-        .and_then(|r| Some((r.cell, r.speed?)))
-    else {
-        return Action::Keep;
-    };
-    if best == current || speed.mbps < now.mbps * SWITCH_GAIN {
-        return Action::Keep;
+    match ranked(results.iter().filter(comparable)).first() {
+        Some(best) if best.cell == current => Verdict::Stay,
+        Some(best) if speed_of(best) >= now.mbps * SWITCH_GAIN => Verdict::Switch(best.cell),
+        Some(best) => Verdict::StayDespite(best.cell),
+        None => Verdict::Stay,
     }
-    match state {
-        SteamState::Closed => Action::Apply(best),
-        SteamState::Idle | SteamState::Downloading => Action::Offer(best),
-        SteamState::Playing | SteamState::Unknown => Action::Keep,
+}
+
+// The region to recommend: a small gain is no reason to leave the one Steam uses.
+pub fn recommended(current: Option<u32>, results: &[RegionResult]) -> Option<u32> {
+    let order = ranked(results);
+    let tested = |cell: &u32| order.iter().any(|r| r.cell == *cell && r.speed.is_some());
+    let Some(current) = current.filter(tested) else {
+        return order.first().filter(|r| r.speed.is_some()).map(|r| r.cell);
+    };
+    Some(match verdict(current, results) {
+        Verdict::Switch(best) => best,
+        Verdict::Stay | Verdict::StayDespite(_) => current,
+    })
+}
+
+// Steam reads the region only when it starts, so a switch while it runs means a restart. That
+// is the user's call: switch silently only while Steam is closed, offer otherwise, and never
+// interrupt a game.
+pub fn decide(current: u32, results: &[RegionResult], state: SteamState) -> Action {
+    match (verdict(current, results), state) {
+        (Verdict::Stay, _) | (Verdict::Switch(_), SteamState::Playing | SteamState::Unknown) => {
+            Action::Keep
+        }
+        (Verdict::StayDespite(best), _) => Action::Mention(best),
+        (Verdict::Switch(best), SteamState::Closed) => Action::Apply(best),
+        (Verdict::Switch(best), SteamState::Idle | SteamState::Downloading) => Action::Offer(best),
     }
 }
 
@@ -205,8 +230,22 @@ mod tests {
     #[test]
     fn keeps_the_region_without_a_clear_gain() {
         let results = [region(1, 10, Some(200.0)), region(31, 50, Some(235.0))];
-        assert_eq!(decide(1, &results, SteamState::Closed), Action::Keep);
+        assert_eq!(decide(1, &results, SteamState::Closed), Action::Mention(31));
+        assert_eq!(recommended(Some(1), &results), Some(1));
         assert_eq!(decide(31, &results, SteamState::Closed), Action::Keep);
+    }
+
+    #[test]
+    fn recommends_the_best_region_when_it_is_clearly_faster_or_the_current_one_has_no_speed() {
+        let results = [
+            region(1, 10, Some(90.0)),
+            region(31, 50, Some(240.0)),
+            region(5, 5, None),
+        ];
+        assert_eq!(recommended(Some(1), &results), Some(31));
+        assert_eq!(recommended(Some(5), &results), Some(31));
+        assert_eq!(recommended(None, &results), Some(31));
+        assert_eq!(recommended(None, &results[2..]), None);
     }
 
     #[test]
@@ -221,7 +260,7 @@ mod tests {
         assert_eq!(decide(1, &faster, SteamState::Closed), Action::Apply(31));
         assert_eq!(decide(1, &faster, SteamState::Idle), Action::Offer(31));
         let close = [capped(1, 10, 150.0), capped(31, 50, 175.0)];
-        assert_eq!(decide(1, &close, SteamState::Closed), Action::Keep);
+        assert_eq!(decide(1, &close, SteamState::Closed), Action::Mention(31));
         let uncapped = [capped(1, 10, 150.0), region(31, 50, Some(240.0))];
         assert_eq!(decide(1, &uncapped, SteamState::Closed), Action::Keep);
     }
