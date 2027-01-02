@@ -121,7 +121,7 @@ pub async fn watch(app: AppHandle) {
                 && inner
                     .memory
                     .offer
-                    .is_some_and(|offer| plan::still_fresh(&offer, now()))
+                    .is_some_and(|offer| plan::can_wait_for_steam_to_close(&offer, now()))
         };
         if waiting {
             switch_if_steam_closed(&app).await;
@@ -135,6 +135,7 @@ async fn check(app: &AppHandle, manual: bool) {
         round: Round::Short,
         done: 0,
         total: 0,
+        testing: None,
         rows: Vec::new(),
     };
     if !core.claim(checking) {
@@ -208,29 +209,26 @@ async fn measure(app: &AppHandle, current: Option<u32>) -> Vec<RegionResult> {
     let Ok(client) = http_client() else {
         return Vec::new();
     };
-    survey(
-        &client,
-        current,
-        budget,
-        SPEED_TESTS,
-        |result, round, done, total| {
-            if let Activity::Checking {
-                round: r,
-                done: d,
-                total: t,
-                rows,
-            } = &mut core.lock().activity
-            {
-                *r = round;
-                *d = done;
-                *t = total;
-                if round == Round::Full {
-                    rows.push(Row::from_result(result));
-                }
+    survey(&client, current, budget, SPEED_TESTS, |step| {
+        if let Activity::Checking {
+            round,
+            done,
+            total,
+            testing,
+            rows,
+        } = &mut core.lock().activity
+        {
+            *round = step.round;
+            *done = step.done;
+            *total = step.total;
+            *testing = (!step.finished).then_some(step.region.cell);
+            if step.finished {
+                rows.retain(|row| row.cell != step.region.cell);
+                rows.push(Row::new(step.region, step.round));
             }
-            publish(app);
-        },
-    )
+        }
+        publish(app);
+    })
     .await
 }
 
@@ -257,7 +255,8 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
         inner.memory.last = Some(Check {
             at,
             current: look.current,
-            rows: memory::measured_rows(results),
+            best: policy::recommended(look.current, results),
+            rows: memory::rows(results),
             during_download: look.state == SteamState::Downloading,
         });
         if results.iter().all(|r| r.speed.is_none()) {
@@ -280,6 +279,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
                 }
                 Some(offer)
             }
+            (Action::Mention(cell), Some(from)) => Some(plan::mention(cell, from, at)),
             (Action::Apply(cell), _) => {
                 apply = Some(cell);
                 None
@@ -306,7 +306,7 @@ async fn switch_if_steam_closed(app: &AppHandle) {
         core.lock()
             .memory
             .offer
-            .filter(|offer| plan::still_fresh(offer, now()))
+            .filter(|offer| plan::can_wait_for_steam_to_close(offer, now()))
     };
     if fresh(&core).is_none() || core.lock().settings.when_faster == WhenFaster::ShowOnly {
         return;
@@ -324,7 +324,7 @@ async fn switch_if_steam_closed(app: &AppHandle) {
         .filter(|look| look.state == SteamState::Closed)
         .and_then(|look| Some((look.install?, look.current)));
     match (
-        taken.filter(|offer| plan::still_fresh(offer, now())),
+        taken.filter(|offer| plan::can_wait_for_steam_to_close(offer, now())),
         closed_install,
     ) {
         (Some(offer), Some((install, current))) => {

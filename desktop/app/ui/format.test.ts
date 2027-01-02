@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { nextCheck, ping, speed, updateNote, when } from "./format";
+import { nextCheck, ping, rankingNote, speed, stayReason, updateNote, when } from "./format";
 import type { Settings, View } from "./view";
 
-const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12 };
+const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12, full: true };
 
 const settings: Settings = {
   schedule: "every12Hours",
@@ -41,6 +41,38 @@ describe("ping", () => {
   it("leaves the cell empty without a reading", () => {
     expect(ping(row)).toBe("12 ms");
     expect(ping({ ...row, pingMs: null })).toBe("");
+  });
+});
+
+describe("rankingNote", () => {
+  const closer = { ...row, mbps: 190, pingMs: 12 };
+  const faster = { ...row, cell: 31, name: "US - Seattle", mbps: 200, pingMs: 50 };
+
+  it("says why a region beats one with a higher speed", () => {
+    expect(rankingNote([closer, faster])).toBe(
+      "US - Chicago goes first. It's about as fast as US - Seattle and responds sooner.",
+    );
+    expect(rankingNote([faster, closer])).toBe("Fastest first.");
+  });
+});
+
+describe("stayReason", () => {
+  const here = { ...row, mbps: 200, pingMs: 30 };
+  const other = { ...row, cell: 31, name: "US - Seattle", mbps: 230, pingMs: 32 };
+
+  it("mentions the response time only when the current region answers clearly sooner", () => {
+    expect(stayReason(other, here)).toBe(
+      "US - Seattle tested 15% faster, but you may not notice a difference that small, and it can change from one check to the next.",
+    );
+    expect(stayReason({ ...other, pingMs: 50 }, here)).toBe(
+      "US - Seattle tested 15% faster, but you may not notice a difference that small. US - Chicago responds 20 ms sooner, which can matter more.",
+    );
+  });
+
+  it("claims no gain when there is none", () => {
+    expect(stayReason({ ...other, mbps: 195, pingMs: 12 }, here)).toBe(
+      "US - Seattle is about as fast, so a switch wouldn't get you more speed.",
+    );
   });
 });
 

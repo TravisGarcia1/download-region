@@ -1,4 +1,14 @@
-import { nextCheck, ping, speed, steamStatus, updateNote, when } from "./format";
+import {
+  nextCheck,
+  offerTitle,
+  ping,
+  rankingNote,
+  speed,
+  stayReason,
+  steamStatus,
+  updateNote,
+  when,
+} from "./format";
 import {
   type Row,
   type Settings,
@@ -129,21 +139,29 @@ function renderOffer(view: View, now: Date): void {
   const open =
     offer !== null && (!offer.deferred || switching) && view.activity.kind !== "checking";
   ui.offer.hidden = !open;
-  ui.check.classList.toggle("primary", !open);
-  ui.check.classList.toggle("secondary", open);
+  const urgent = open && !offer.small;
+  ui.check.classList.toggle("primary", !urgent);
+  ui.check.classList.toggle("secondary", urgent);
+  ui.switch.classList.toggle("primary", urgent);
+  ui.switch.classList.toggle("secondary", !urgent);
   if (!offer || !open) return;
   const reading = (cell: number) => view.last?.rows.find((row) => row.cell === cell);
   const to = reading(offer.to.cell);
   const from = reading(offer.from.cell);
-  ui.offerTitle.textContent = `${offer.to.name} tested faster`;
+  const advice = offer.small && !switching;
+  ui.offerTitle.textContent = offerTitle(offer, switching);
   ui.offerDetail.textContent =
     to && from
-      ? `${speed(to)} compared with ${speed(from)} on ${offer.from.name}. Checked ${when(offer.at, now)}.`
+      ? advice
+        ? stayReason(to, from)
+        : `${speed(to)} compared with ${speed(from)} on ${offer.from.name}. Checked ${when(offer.at, now)}.`
       : `Checked ${when(offer.at, now)}.`;
   const closed = view.steam === "closed";
   ui.switch.disabled = switching;
-  ui.notNow.hidden = switching;
-  ui.switch.textContent = switching && !closed ? "Restarting Steam" : `Switch to ${offer.to.name}`;
+  ui.notNow.hidden = switching || offer.small;
+  const anyway = offer.small ? " anyway" : "";
+  ui.switch.textContent =
+    switching && !closed ? "Restarting Steam" : `Switch to ${offer.to.name}${anyway}`;
   ui.offerNote.textContent = closed
     ? "Steam is closed, so it uses the new region the next time it starts."
     : view.activity.kind === "switching" && view.activity.slow
@@ -178,7 +196,7 @@ function renderResults(view: View, now: Date): void {
     return;
   }
   ui.resultsTitle.textContent = `Last check ${when(view.last.at, now)}`;
-  ui.resultsNote.textContent = deferredNote(view) ?? resultsNote(view.last.duringDownload);
+  ui.resultsNote.textContent = deferredNote(view) ?? resultsNote(view.last);
   board(view.last.rows, view.last.current ?? undefined, true);
 }
 
@@ -215,36 +233,38 @@ function deferredNote(view: View): string | undefined {
   return `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
 }
 
-function resultsNote(duringDownload: boolean): string {
+function resultsNote({ duringDownload, rows }: NonNullable<View["last"]>): string {
   return duringDownload
     ? "Steam was downloading during this check, so these speeds may be lower than your connection's full speed."
-    : "Fastest first. When speeds are within 15% of each other, the lower ping goes first.";
+    : rankingNote(rows.filter((row) => row.full));
 }
 
 function board(rows: Row[], current: number | undefined, ranked: boolean): void {
   ui.board.toggleAttribute("data-ranked", ranked);
   ui.board.replaceChildren(
-    ...rows.map((row) => {
-      const item = document.createElement("li");
-      item.className = "row";
-      const name = document.createElement("span");
-      name.className = "name";
-      name.textContent = row.name;
-      if (row.cell === current) {
-        const here = document.createElement("span");
-        here.className = "here";
-        here.textContent = "current";
-        name.append(here);
-      }
-      const rate = document.createElement("span");
-      rate.className = "speed";
-      rate.textContent = speed(row);
-      const latency = document.createElement("span");
-      latency.className = "ping";
-      latency.textContent = ping(row);
-      item.append(name, rate, latency);
-      return item;
-    }),
+    ...rows
+      .filter((row) => row.full)
+      .map((row) => {
+        const item = document.createElement("li");
+        item.className = "row";
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = row.name;
+        if (row.cell === current) {
+          const here = document.createElement("span");
+          here.className = "here";
+          here.textContent = "current";
+          name.append(here);
+        }
+        const rate = document.createElement("span");
+        rate.className = "speed";
+        rate.textContent = speed(row);
+        const latency = document.createElement("span");
+        latency.className = "ping";
+        latency.textContent = ping(row);
+        item.append(name, rate, latency);
+        return item;
+      }),
   );
 }
 

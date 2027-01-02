@@ -27,17 +27,29 @@ pub fn offer(previous: Option<&Offer>, cell: u32, from: u32, now: u64) -> Offer 
         from,
         at: now,
         deferred_at,
+        small: false,
+    }
+}
+
+pub fn mention(cell: u32, from: u32, now: u64) -> Offer {
+    Offer {
+        small: true,
+        ..offer(None, cell, from, now)
     }
 }
 
 pub fn announce(previous: Option<&Offer>, next: &Offer) -> bool {
-    next.deferred_at.is_none() && previous.is_none_or(|p| p.cell != next.cell)
+    next.deferred_at.is_none() && previous.is_none_or(|p| p.small || p.cell != next.cell)
 }
 
 // Steam reads the region when it starts, so a measured win can wait for Steam to close. An old
 // reading says little about now, so it expires.
 pub fn still_fresh(offer: &Offer, now: u64) -> bool {
     now.saturating_sub(offer.at) < OFFER_FRESH
+}
+
+pub fn can_wait_for_steam_to_close(offer: &Offer, now: u64) -> bool {
+    !offer.small && still_fresh(offer, now)
 }
 
 #[cfg(test)]
@@ -72,6 +84,7 @@ mod tests {
         assert!(!announce(Some(&first), &again));
         let other = offer(Some(&again), 4, 1, LAUNCH + 7200);
         assert!(announce(Some(&again), &other));
+        assert!(announce(Some(&mention(31, 1, LAUNCH)), &first));
     }
 
     #[test]
@@ -92,5 +105,17 @@ mod tests {
         let made = offer(None, 31, 1, LAUNCH);
         assert!(still_fresh(&made, LAUNCH + 11 * 3600));
         assert!(!still_fresh(&made, LAUNCH + 13 * 3600));
+    }
+
+    #[test]
+    fn a_small_gain_never_switches_by_itself() {
+        assert!(can_wait_for_steam_to_close(
+            &offer(None, 31, 1, LAUNCH),
+            LAUNCH
+        ));
+        assert!(!can_wait_for_steam_to_close(
+            &mention(31, 1, LAUNCH),
+            LAUNCH
+        ));
     }
 }

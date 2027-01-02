@@ -59,6 +59,7 @@ pub enum Activity {
         round: Round,
         done: usize,
         total: usize,
+        testing: Option<u32>,
         rows: Vec<Row>,
     },
     Switching {
@@ -102,6 +103,7 @@ struct OfferView {
     from: Region,
     at: u64,
     deferred: bool,
+    small: bool,
 }
 
 impl Inner {
@@ -216,6 +218,7 @@ impl Core {
                 from: region(o.from),
                 at: o.at,
                 deferred: o.deferred_at.is_some(),
+                small: o.small,
             }),
             notice: inner.notice.clone(),
             next_check,

@@ -137,17 +137,19 @@ async fn test(heavy: bool) -> Fallible {
     );
     let client = http_client()?;
     let mut full_started = false;
-    let results = survey(&client, current, budget, SPEED_TESTS, |r, round, _, _| {
-        if round == Round::Full && !full_started {
+    let results = survey(&client, current, budget, SPEED_TESTS, |step| {
+        if !step.finished {
+            return;
+        }
+        if step.round == Round::Full && !full_started {
             full_started = true;
             println!("\nFull test:");
         }
-        let speed = if round == Round::Short {
-            r.short
-        } else {
-            r.speed
+        let speed = match step.round {
+            Round::Short => step.region.short,
+            Round::Full => step.region.speed,
         };
-        println!("  {:<28} {}", r.name, describe(speed));
+        println!("  {:<28} {}", step.region.name, describe(speed));
     })
     .await;
     println!("\nRanking:");
@@ -180,6 +182,13 @@ async fn test(heavy: bool) -> Fallible {
             "Keep {}: no region measured clearly faster right now.",
             label(current)
         ),
+        Action::Mention(cell) => {
+            println!(
+                "Keep {}: {} came out on top, but by too little to be worth a switch.",
+                label(current),
+                label(cell)
+            );
+        }
         Action::Apply(cell) | Action::Offer(cell) => {
             println!(
                 "{} measured clearly faster than {}.",
