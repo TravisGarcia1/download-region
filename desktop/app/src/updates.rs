@@ -116,24 +116,34 @@ async fn install_quietly(app: &AppHandle) {
     if !quiet(app) {
         return;
     }
-    let Some(update) = pending(app).as_ref().map(|found| found.update.clone()) else {
+    let Some((update, downloaded)) = pending(app)
+        .as_ref()
+        .map(|found| (found.update.clone(), found.bytes.is_some()))
+    else {
         return;
     };
-    if !core_of(app).claim(Activity::Updating) {
+    if !downloaded && !download(app, &update).await {
         return;
+    }
+    if quiet(app) {
+        install(app, After::Background).await;
+    }
+}
+
+async fn download(app: &AppHandle, update: &Update) -> bool {
+    if !core_of(app).claim(Activity::Updating) {
+        return false;
     }
     let downloaded = update.download(|_, _| {}, || {}).await;
     release(app);
     let Ok(bytes) = downloaded else {
         forget(app);
-        return;
+        return false;
     };
     if let Some(found) = pending(app).as_mut() {
         found.bytes = Some(bytes);
     }
-    if quiet(app) {
-        install(app, After::Background).await;
-    }
+    true
 }
 
 pub async fn install(app: &AppHandle, after: After) {
