@@ -6,20 +6,22 @@ const DIRECTORY =
   "https://api.steampowered.com/IContentServerDirectoryService/GetServersForSteamPipe/v1/?cell_id=";
 const HOSTS_PER_REGION = 3;
 // A visit after a quiet spell gets the last good list at once while a fresh one loads for the next
-// visitor. A list with a gap is replaced sooner, so one failed request can't hide a region all day.
-const GOOD_LIST_STALE_S = 86_400;
+// visitor. One failed request could hide a region, so a list with a gap is replaced sooner.
+const GOOD_LIST_STALE_S = 21_600;
 const PARTIAL_LIST_STALE_S = 600;
 
 const directorySchema = z.object({
   response: z.object({
-    servers: z.array(
-      z.object({
-        type: z.string(),
-        cell_id: z.number().optional(),
-        host: z.string(),
-        weighted_load: z.number(),
-      }),
-    ),
+    servers: z
+      .array(
+        z.object({
+          type: z.string(),
+          cell_id: z.number().optional(),
+          host: z.string(),
+          weighted_load: z.number(),
+        }),
+      )
+      .min(1),
   }),
 });
 
@@ -93,7 +95,8 @@ export default async function handler(req: Request): Promise<Response> {
   // Unless some host shows the chunks, the page ranks every region by response time alone.
   const chunksOk = checked.some((c) => c.checks.includes("holds chunks"));
   const testable = checked.flatMap((c) => (c.region.hosts.length > 0 ? [c.region] : []));
-  const staleFor = chunksOk && failed.length === 0 ? GOOD_LIST_STALE_S : PARTIAL_LIST_STALE_S;
+  const complete = chunksOk && failed.length === 0 && testable.length === regions.length;
+  const staleFor = complete ? GOOD_LIST_STALE_S : PARTIAL_LIST_STALE_S;
   return Response.json(
     { regions: chunksOk ? testable : regions, chunksOk },
     {

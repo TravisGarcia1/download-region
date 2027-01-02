@@ -297,7 +297,7 @@ async function run(size: TestSize): Promise<void> {
   lastSize = size;
   show("running");
   status.focus();
-  const screenLock = await keepScreenOn();
+  const screenLock = keepScreenOn();
   try {
     const ranked = await measure(size);
     const top = ranked[0];
@@ -322,7 +322,7 @@ async function run(size: TestSize): Promise<void> {
     show("error");
     el("error-text").focus();
   } finally {
-    void screenLock?.release();
+    void screenLock.then((lock) => lock?.release());
   }
 }
 

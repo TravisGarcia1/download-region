@@ -179,6 +179,16 @@ test("keeps the screen on only while the test runs", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-screen", "released");
 });
 
+test("starts even when the screen request never settles", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.wakeLock.request = () => new Promise(() => undefined);
+  });
+  await page.route("**/api/servers", (route) => route.fulfill({ status: 502, json: {} }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find my fastest server" }).click();
+  await expect(page.locator("#error-text")).toContainText("Couldn't reach Steam's server list");
+});
+
 test("shows a clear error when the server list is down", async ({ page }) => {
   await page.route("**/api/servers", (route) => route.fulfill({ status: 502, json: {} }));
   await page.goto("/");
