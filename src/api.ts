@@ -19,8 +19,8 @@ export interface ServerList {
   chunksOk: boolean;
 }
 
-export async function loadServers(): Promise<ServerList> {
-  const res = await fetch("/api/servers");
+export async function loadServers(signal: AbortSignal): Promise<ServerList> {
+  const res = await fetch("/api/servers", { signal });
   if (!res.ok) throw new Error(`Server list returned ${String(res.status)}`);
   return schema.parse(await res.json());
 }
