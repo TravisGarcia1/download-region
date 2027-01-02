@@ -7,9 +7,9 @@ use tokio::task::JoinSet;
 use crate::catalog::{catalog, region_label};
 use crate::directory;
 use crate::measure::{self, Budget, SHORT, Speed};
-use crate::policy::SPEED_TIE;
 
 const HOSTS_PER_REGION: usize = 4;
+const SHORT_TIE: f64 = 0.85;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RegionResult {
@@ -28,6 +28,15 @@ pub enum Round {
     Full,
 }
 
+pub struct Progress<'a> {
+    pub round: Round,
+    pub done: usize,
+    pub total: usize,
+    pub region: &'a RegionResult,
+    // False while the region's download is about to start, true once it ended.
+    pub finished: bool,
+}
+
 // Pings every region and gives each a short download, then runs the full test on the fastest
 // few plus the one Steam uses now, so a switch is always judged against a fresh reading of the
 // current region.
@@ -36,7 +45,7 @@ pub async fn survey(
     current: Option<u32>,
     budget: Budget,
     speed_tests: usize,
-    mut on_speed: impl FnMut(&RegionResult, Round, usize, usize),
+    mut on_progress: impl FnMut(Progress),
 ) -> Vec<RegionResult> {
     let mut cells: Vec<(u32, String)> = catalog()
         .regions
@@ -51,24 +60,60 @@ pub async fn survey(
         .filter(|&i| results[i].ping.is_some())
         .collect();
     answered.sort_by_key(|&i| results[i].ping);
-    let total = answered.len();
-    for (done, &i) in answered.iter().enumerate() {
-        let result = &mut results[i];
-        result.short = measure::speed(client, &result.hosts, SHORT).await;
-        on_speed(result, Round::Short, done + 1, total);
-    }
+    run(
+        client,
+        &mut results,
+        &answered,
+        (Round::Short, SHORT),
+        &mut on_progress,
+    )
+    .await;
     let order = full_test_order(&results, answered, current, speed_tests);
-    let total = order.len();
-    for (done, i) in order.into_iter().enumerate() {
-        let result = &mut results[i];
-        result.speed = measure::speed(client, &result.hosts, budget).await;
-        on_speed(result, Round::Full, done + 1, total);
-    }
+    run(
+        client,
+        &mut results,
+        &order,
+        (Round::Full, budget),
+        &mut on_progress,
+    )
+    .await;
     results
 }
 
+async fn run(
+    client: &Client,
+    results: &mut [RegionResult],
+    order: &[usize],
+    (round, budget): (Round, Budget),
+    on_progress: &mut impl FnMut(Progress),
+) {
+    let total = order.len();
+    for (done, &i) in order.iter().enumerate() {
+        let region = &mut results[i];
+        on_progress(Progress {
+            round,
+            done,
+            total,
+            region,
+            finished: false,
+        });
+        let speed = measure::speed(client, &region.hosts, budget).await;
+        match round {
+            Round::Short => region.short = speed,
+            Round::Full => region.speed = speed,
+        }
+        on_progress(Progress {
+            round,
+            done: done + 1,
+            total,
+            region,
+            finished: true,
+        });
+    }
+}
+
 // On a line every region can fill, short downloads all read about the same and the top few
-// would be down to chance. Near-equal ones go to the quicker answer, as in the final ranking.
+// would be down to chance. Near-equal ones go to the quicker answer.
 // `answered` comes in ping order.
 fn full_test_order(
     results: &[RegionResult],
@@ -84,7 +129,7 @@ fn full_test_order(
     let top = sampled.iter().map(|&i| short_mbps(i)).fold(0.0, f64::max);
     let (mut order, mut slower): (Vec<usize>, Vec<usize>) = sampled
         .into_iter()
-        .partition(|&i| short_mbps(i) >= top * SPEED_TIE);
+        .partition(|&i| short_mbps(i) >= top * SHORT_TIE);
     slower.sort_by(|&a, &b| short_mbps(b).total_cmp(&short_mbps(a)));
     order.extend(slower);
     order.truncate(speed_tests);

@@ -1,4 +1,17 @@
-import { nextCheck, ping, speed, steamStatus, updateNote, when } from "./format";
+import {
+  nextCheck,
+  offerTitle,
+  ping,
+  rankingNote,
+  speed,
+  stayReason,
+  steamStatus,
+  updateNote,
+  when,
+} from "./format";
+import { flyBetween } from "../../../src/fly";
+import { setUpRace } from "./lanes";
+import { type Panel, panel, panels, pick } from "./race";
 import {
   type Row,
   type Settings,
@@ -8,7 +21,13 @@ import {
   whenFasterChoices,
 } from "./view";
 
+interface TauriWindow {
+  minimize: () => Promise<void>;
+  close: () => Promise<void>;
+}
+
 interface Tauri {
+  window: { getCurrentWindow: () => TauriWindow };
   core: { invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown> };
   event: {
     listen: (event: string, handler: (event: { payload: unknown }) => void) => Promise<unknown>;
@@ -28,6 +47,16 @@ function element<T extends HTMLElement>(id: string, kind: new () => T): T {
 }
 
 const ui = {
+  home: element("home", HTMLElement),
+  settings: element("settings", HTMLElement),
+  picture: element("picture", HTMLButtonElement),
+  pictureLabel: element("picture-label", HTMLSpanElement),
+  openSettings: element("open-settings", HTMLButtonElement),
+  back: element("back", HTMLButtonElement),
+  minimize: element("minimize", HTMLButtonElement),
+  close: element("close", HTMLButtonElement),
+  lanes: element("lanes", HTMLDivElement),
+  map: element("map", HTMLDivElement),
   regionLabel: element("region-label", HTMLParagraphElement),
   region: element("region", HTMLHeadingElement),
   steam: element("steam", HTMLParagraphElement),
@@ -37,14 +66,21 @@ const ui = {
   offerNote: element("offer-note", HTMLParagraphElement),
   switch: element("switch", HTMLButtonElement),
   notNow: element("not-now", HTMLButtonElement),
-  resultsTitle: element("results-title", HTMLHeadingElement),
+  checking: element("checking", HTMLElement),
+  stage: element("stage", HTMLHeadingElement),
+  count: element("count", HTMLParagraphElement),
   progress: element("progress", HTMLDivElement),
   bar: element("bar", HTMLDivElement),
-  resultsNote: element("results-note", HTMLParagraphElement),
-  board: element("board", HTMLOListElement),
+  standing: element("standing", HTMLElement),
+  standingTitle: element("standing-title", HTMLHeadingElement),
+  standingText: element("standing-text", HTMLParagraphElement),
+  switchAnyway: element("switch-anyway", HTMLButtonElement),
   check: element("check", HTMLButtonElement),
+  resultsTitle: element("results-title", HTMLHeadingElement),
+  board: element("board", HTMLOListElement),
   next: element("next", HTMLParagraphElement),
   notice: element("notice", HTMLParagraphElement),
+  settingsNotice: element("settings-notice", HTMLParagraphElement),
   schedule: element("schedule", HTMLSelectElement),
   dataNote: element("data-note", HTMLParagraphElement),
   whenFaster: element("when-faster", HTMLSelectElement),
@@ -53,28 +89,33 @@ const ui = {
   autoUpdateRow: element("auto-update-row", HTMLLabelElement),
   autoUpdate: element("auto-update", HTMLInputElement),
   updateNote: element("update-note", HTMLParagraphElement),
-  updateActions: element("update-actions", HTMLDivElement),
   installUpdate: element("install-update", HTMLButtonElement),
   original: element("original", HTMLDivElement),
   originalNote: element("original-note", HTMLParagraphElement),
   restore: element("restore", HTMLButtonElement),
 };
 
+const race = setUpRace(element("race", HTMLDivElement), ui.lanes, ui.map);
+
 const tauri = window.__TAURI__;
 let latest: View | undefined;
+
+function notice(text: string): void {
+  ui.notice.textContent = text;
+  ui.settingsNotice.textContent = text;
+}
 
 function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
   if (!tauri) return Promise.resolve(undefined);
   return tauri.core.invoke(command, args).catch(() => {
-    ui.notice.textContent =
-      "Download Region did not respond. Close this window and open it again from the tray.";
+    notice("Download Region did not respond. Close this window and open it again from the tray.");
   });
 }
 
 function show(payload: unknown): void {
   const parsed = viewSchema.safeParse(payload);
   if (!parsed.success) {
-    ui.notice.textContent = "This window is out of date. Quit Download Region and start it again.";
+    notice("This window is out of date. Quit Download Region and start it again.");
     return;
   }
   latest = parsed.data;
@@ -84,13 +125,45 @@ function show(payload: unknown): void {
 function render(view: View, now: Date): void {
   const missing = view.steam === "missing";
   ui.regionLabel.textContent = missing ? "Download Region can't find" : "Steam downloads from";
-  ui.region.textContent = missing ? "Steam" : (view.current?.name ?? "Not known yet");
+  renderRegion(missing ? "Steam" : (view.current?.name ?? "Not known yet"));
   ui.steam.textContent = steamStatus(view);
-  renderOffer(view, now);
+  renderRace(view);
+  showPanel(panel(view));
+  renderOffer(view);
+  renderChecking(view);
+  renderStanding(view);
   renderResults(view, now);
-  ui.notice.textContent = view.notice ?? "";
+  notice(view.notice ?? "");
   renderSettings(view);
   renderUpdates(view);
+}
+
+function showPanel(shown: Panel): void {
+  const focused = panels.find((name) => ui[name].contains(document.activeElement));
+  for (const name of panels) ui[name].inert = name !== shown;
+  if (focused && focused !== shown) ui[shown].focus();
+}
+
+// A new element restarts the animation that lifts the name into place.
+function renderRegion(name: string): void {
+  if (ui.region.textContent === name) return;
+  const text = document.createElement("span");
+  text.textContent = name;
+  ui.region.style.setProperty("--chars", name.length.toString());
+  ui.region.replaceChildren(text);
+}
+
+function renderRace(view: View): void {
+  const { activity } = view;
+  const checking = activity.kind === "checking";
+  const rows = checking ? activity.rows : (view.last?.rows ?? []);
+  race.draw({
+    rows,
+    current: view.current?.cell,
+    pick: pick(view),
+    testing: checking ? (activity.testing ?? undefined) : undefined,
+    finished: !checking,
+  });
 }
 
 function renderUpdates(view: View): void {
@@ -98,7 +171,7 @@ function renderUpdates(view: View): void {
   ui.autoUpdateRow.hidden = source !== "direct";
   ui.autoUpdate.checked = view.settings.autoUpdate;
   ui.updateNote.textContent = updateNote(view);
-  ui.updateActions.hidden = source !== "direct" || available === null;
+  ui.installUpdate.hidden = source !== "direct" || available === null;
   ui.installUpdate.textContent = available === null ? "" : `Install version ${available} now`;
   ui.installUpdate.disabled = view.activity.kind !== "idle";
 }
@@ -123,63 +196,82 @@ function renderSettings(view: View): void {
   ui.restore.disabled = view.activity.kind !== "idle";
 }
 
-function renderOffer(view: View, now: Date): void {
-  const offer = view.offer;
-  const switching = view.activity.kind === "switching";
-  const open =
-    offer !== null && (!offer.deferred || switching) && view.activity.kind !== "checking";
-  ui.offer.hidden = !open;
-  ui.check.classList.toggle("primary", !open);
-  ui.check.classList.toggle("secondary", open);
-  if (!offer || !open) return;
+function renderOffer(view: View): void {
+  const { offer, activity } = view;
+  if (!offer) return;
+  const switching = activity.kind === "switching";
+  const closed = view.steam === "closed";
   const reading = (cell: number) => view.last?.rows.find((row) => row.cell === cell);
   const to = reading(offer.to.cell);
   const from = reading(offer.from.cell);
-  ui.offerTitle.textContent = `${offer.to.name} tested faster`;
+  ui.offerTitle.textContent = offerTitle(offer, switching);
   ui.offerDetail.textContent =
-    to && from
-      ? `${speed(to)} compared with ${speed(from)} on ${offer.from.name}. Checked ${when(offer.at, now)}.`
-      : `Checked ${when(offer.at, now)}.`;
-  const closed = view.steam === "closed";
+    to && from ? `${speed(to)} compared with ${speed(from)} on ${offer.from.name}.` : "";
   ui.switch.disabled = switching;
   ui.notNow.hidden = switching;
   ui.switch.textContent = switching && !closed ? "Restarting Steam" : `Switch to ${offer.to.name}`;
   ui.offerNote.textContent = closed
     ? "Steam is closed, so it uses the new region the next time it starts."
-    : view.activity.kind === "switching" && view.activity.slow
+    : switching && activity.slow
       ? "Waiting for Steam to close. If Steam shows a question, answer it there. Steam reopens after it closes."
       : "Steam restarts to use the new region. A download in progress pauses and picks up again after.";
 }
 
-function renderResults(view: View, now: Date): void {
-  const activity = view.activity;
+function renderChecking({ activity }: View): void {
   const checking = activity.kind === "checking";
+  const share = checking ? checkShare(activity) : 0;
+  ui.bar.style.transform = `scaleX(${share.toFixed(3)})`;
+  ui.progress.setAttribute("aria-valuenow", Math.round(share * 100).toString());
+  if (!checking) return;
+  ui.stage.textContent =
+    activity.round === "short" ? "Trying every region" : "Testing the fastest few longer";
+  ui.count.textContent = checkNote(activity);
+}
+
+function renderStanding(view: View): void {
+  const { offer, last, activity } = view;
   ui.check.disabled = activity.kind !== "idle";
-  ui.check.textContent = checking ? "Checking" : "Check now";
-  ui.progress.toggleAttribute("data-idle", !checking);
-  if (checking) {
-    const share = checkShare(activity);
-    ui.bar.style.width = `${Math.round(share * 100).toString()}%`;
-    ui.progress.setAttribute("aria-valuenow", Math.round(share * 100).toString());
-    ui.resultsTitle.textContent = "Checking regions";
-    ui.resultsNote.textContent = checkNote(activity);
-    board(activity.rows, view.current?.cell, false);
-    ui.next.textContent = "";
+  ui.switchAnyway.hidden = !offer?.small;
+  ui.switchAnyway.disabled = activity.kind !== "idle";
+  ui.switchAnyway.textContent = offer ? `Switch to ${offer.to.name} anyway` : "";
+  if (!last) {
+    ui.standingTitle.textContent = "No check yet";
+    ui.standingText.textContent = "A check usually takes 1 to 2 minutes.";
     return;
   }
-  ui.bar.style.width = "0%";
-  ui.progress.removeAttribute("aria-valuenow");
-  ui.next.textContent = nextCheck(view, now);
-  if (!view.last) {
-    ui.resultsTitle.textContent = "No check yet";
-    ui.resultsNote.textContent = "A check usually takes 1 to 2 minutes:";
-    ui.board.replaceChildren(...checkSteps.map(step));
-    ui.board.removeAttribute("data-ranked");
+  if (offer?.deferred) {
+    ui.standingTitle.textContent = `${offer.to.name} is next`;
+    ui.standingText.textContent = `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
     return;
   }
-  ui.resultsTitle.textContent = `Last check ${when(view.last.at, now)}`;
-  ui.resultsNote.textContent = deferredNote(view) ?? resultsNote(view.last.duringDownload);
-  board(view.last.rows, view.last.current ?? undefined, true);
+  const reading = (cell: number) => last.rows.find((row) => row.cell === cell);
+  const to = offer && reading(offer.to.cell);
+  const from = offer && reading(offer.from.cell);
+  const best = last.rows.find((row) => row.cell === pick(view));
+  if (!best) {
+    ui.standingTitle.textContent = "No download finished";
+    ui.standingText.textContent = "Check your internet connection, then check again.";
+    return;
+  }
+  ui.standingTitle.textContent = offer ? offerTitle(offer, false) : `${best.name} tested best`;
+  ui.standingText.textContent = to && from ? stayReason(to, from) : resultsNote(last);
+}
+
+function renderResults(view: View, now: Date): void {
+  const { activity, last } = view;
+  const checking = activity.kind === "checking";
+  const rows = (checking ? activity.rows : (last?.rows ?? [])).filter((row) => row.full);
+  ui.next.textContent = checking ? "" : nextCheck(view, now);
+  if (checking) ui.resultsTitle.textContent = "Checking now";
+  else
+    ui.resultsTitle.textContent = last ? `Last check ${when(last.at, now)}` : "What a check does";
+  if (rows.length > 0) {
+    ui.board.replaceChildren(...rows.map((row) => boardRow(row, view.current?.cell, pick(view))));
+  } else {
+    ui.board.replaceChildren(
+      ...(checking ? ["The longer tests show up here."] : checkSteps).map(step),
+    );
+  }
 }
 
 type Checking = Extract<View["activity"], { kind: "checking" }>;
@@ -198,7 +290,7 @@ function checkNote({ round, done, total }: Checking): string {
 
 const checkSteps = [
   "Downloads a little from every Steam region.",
-  "Runs a longer test on the 3 fastest and on the region Steam uses now.",
+  "Tests the 3 fastest and your current region longer.",
   "Ranks them by download speed.",
 ];
 
@@ -209,43 +301,42 @@ function step(text: string): HTMLLIElement {
   return item;
 }
 
-function deferredNote(view: View): string | undefined {
-  const offer = view.offer;
-  if (!offer?.deferred) return undefined;
-  return `Download Region switches Steam to ${offer.to.name} the next time you close Steam.`;
-}
-
-function resultsNote(duringDownload: boolean): string {
+function resultsNote({ duringDownload, rows }: NonNullable<View["last"]>): string {
   return duringDownload
     ? "Steam was downloading during this check, so these speeds may be lower than your connection's full speed."
-    : "Fastest first. When speeds are within 15% of each other, the lower ping goes first.";
+    : rankingNote(rows.filter((row) => row.full));
 }
 
-function board(rows: Row[], current: number | undefined, ranked: boolean): void {
-  ui.board.toggleAttribute("data-ranked", ranked);
-  ui.board.replaceChildren(
-    ...rows.map((row) => {
-      const item = document.createElement("li");
-      item.className = "row";
-      const name = document.createElement("span");
-      name.className = "name";
-      name.textContent = row.name;
-      if (row.cell === current) {
-        const here = document.createElement("span");
-        here.className = "here";
-        here.textContent = "current";
-        name.append(here);
-      }
-      const rate = document.createElement("span");
-      rate.className = "speed";
-      rate.textContent = speed(row);
-      const latency = document.createElement("span");
-      latency.className = "ping";
-      latency.textContent = ping(row);
-      item.append(name, rate, latency);
-      return item;
-    }),
-  );
+function boardRow(row: Row, current: number | undefined, best: number | undefined): HTMLLIElement {
+  const item = document.createElement("li");
+  item.className = "row";
+  item.classList.toggle("pick", row.cell === best);
+  const cell = (className: string, text: string) => {
+    const node = document.createElement("span");
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+  const name = cell("name", row.name);
+  if (row.cell === current) name.append(cell("here", "current"));
+  item.append(name, cell("speed", speed(row)), cell("ping", ping(row)));
+  return item;
+}
+
+const MAP_KEY = "picture";
+
+function showPicture(map: boolean): void {
+  document.documentElement.toggleAttribute("data-map", map);
+  ui.pictureLabel.textContent = map ? "Lanes" : "Map";
+}
+
+function showSettings(open: boolean): void {
+  ui.home.hidden = open;
+  ui.settings.hidden = !open;
+  ui.picture.hidden = open;
+  ui.openSettings.hidden = open;
+  ui.back.hidden = !open;
+  (open ? ui.back : ui.openSettings).focus();
 }
 
 function oneOf<T extends string>(choices: readonly T[], value: string): T | undefined {
@@ -261,7 +352,26 @@ function change(update: Partial<Settings>): void {
 ui.check.addEventListener("click", () => void call("check_now"));
 ui.switch.addEventListener("click", () => void call("switch_now"));
 ui.notNow.addEventListener("click", () => void call("not_now"));
-ui.restore.addEventListener("click", () => void call("restore_original"));
+ui.switchAnyway.addEventListener("click", () => void call("switch_now"));
+ui.restore.addEventListener("click", () => {
+  showSettings(false);
+  void call("restore_original");
+});
+ui.picture.addEventListener("click", () => {
+  const map = !document.documentElement.hasAttribute("data-map");
+  localStorage.setItem(MAP_KEY, map ? "map" : "lanes");
+  flyBetween(ui.lanes, ui.map, () => {
+    showPicture(map);
+  });
+});
+ui.openSettings.addEventListener("click", () => {
+  showSettings(true);
+});
+ui.back.addEventListener("click", () => {
+  showSettings(false);
+});
+ui.minimize.addEventListener("click", () => void tauri?.window.getCurrentWindow().minimize());
+ui.close.addEventListener("click", () => void tauri?.window.getCurrentWindow().close());
 ui.schedule.addEventListener("change", () => {
   const schedule = oneOf(schedules, ui.schedule.value);
   if (schedule) change({ schedule });
@@ -285,6 +395,9 @@ setInterval(() => {
   if (latest) render(latest, new Date());
 }, 60_000);
 
+showPicture(localStorage.getItem(MAP_KEY) === "map");
+race.drop();
+
 if (tauri) {
   void tauri.event.listen("state", (event) => {
     show(event.payload);
@@ -293,5 +406,5 @@ if (tauri) {
     if (payload !== undefined) show(payload);
   });
 } else {
-  ui.notice.textContent = "Open this window from the Download Region app.";
+  notice("Open this window from the Download Region app.");
 }

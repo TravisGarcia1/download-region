@@ -9,6 +9,30 @@ export function ping(row: Row): string {
   return row.pingMs === null ? "" : `${row.pingMs.toString()} ms`;
 }
 
+export function rankingNote(rows: readonly Row[]): string {
+  const [first] = rows;
+  const fastest = [...rows].sort((a, b) => (b.mbps ?? 0) - (a.mbps ?? 0))[0];
+  if (!first || !fastest || first.cell === fastest.cell) return "No other region tested faster.";
+  return `${first.name} goes first. It's about as fast as ${fastest.name} and responds sooner.`;
+}
+
+export function offerTitle(offer: NonNullable<View["offer"]>, switching: boolean): string {
+  if (!offer.small) return `${offer.to.name} tested faster`;
+  return switching ? `Switching to ${offer.to.name}` : `We recommend staying on ${offer.from.name}`;
+}
+
+const CLEARLY_SOONER_MS = 5;
+
+export function stayReason(to: Row, from: Row): string {
+  const gain = Math.round(((to.mbps ?? 0) / (from.mbps ?? Infinity) - 1) * 100);
+  if (gain < 1) return `${to.name} is about as fast, so a switch wouldn't get you more speed.`;
+  const faster = `${to.name} tested ${gain.toString()}% faster, but you may not notice a difference that small`;
+  const sooner = (to.pingMs ?? 0) - (from.pingMs ?? 0);
+  return sooner > CLEARLY_SOONER_MS
+    ? `${faster}. ${from.name} responds ${sooner.toString()} ms sooner, which can matter more.`
+    : `${faster}, and it can change from one check to the next.`;
+}
+
 export function steamStatus(view: View): string {
   switch (view.steam) {
     case "missing":
