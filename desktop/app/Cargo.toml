@@ -28,6 +28,7 @@ winreg = "0.56"
 windows = { version = "0.62", features = [
   "ApplicationModel_Activation",
   "Data_Xml_Dom",
+  "Networking_Connectivity",
   "UI_Notifications",
 ] }
 
