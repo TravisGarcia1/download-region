@@ -180,6 +180,13 @@ async fn test(heavy: bool) -> Fallible {
             "Keep {}: no region measured clearly faster right now.",
             label(current)
         ),
+        Action::Mention(cell) => {
+            println!(
+                "Keep {}: {} came out on top, but by too little to be worth a switch.",
+                label(current),
+                label(cell)
+            );
+        }
         Action::Apply(cell) | Action::Offer(cell) => {
             println!(
                 "{} measured clearly faster than {}.",

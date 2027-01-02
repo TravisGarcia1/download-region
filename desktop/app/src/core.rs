@@ -102,6 +102,7 @@ struct OfferView {
     from: Region,
     at: u64,
     deferred: bool,
+    small: bool,
 }
 
 impl Inner {
@@ -216,6 +217,7 @@ impl Core {
                 from: region(o.from),
                 at: o.at,
                 deferred: o.deferred_at.is_some(),
+                small: o.small,
             }),
             notice: inner.notice.clone(),
             next_check,

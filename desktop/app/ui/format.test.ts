@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nextCheck, ping, rankingNote, speed, updateNote, when } from "./format";
+import { nextCheck, ping, rankingNote, speed, stayReason, updateNote, when } from "./format";
 import type { Settings, View } from "./view";
 
 const row = { cell: 1, name: "US - Chicago", mbps: 412.4, capped: false, pingMs: 12 };
@@ -53,6 +53,26 @@ describe("rankingNote", () => {
       "US - Chicago goes first. It's about as fast as US - Seattle and responds sooner.",
     );
     expect(rankingNote([faster, closer])).toBe("Fastest first.");
+  });
+});
+
+describe("stayReason", () => {
+  const here = { ...row, mbps: 200, pingMs: 30 };
+  const other = { ...row, cell: 31, name: "US - Seattle", mbps: 230, pingMs: 32 };
+
+  it("mentions the response time only when the current region answers clearly sooner", () => {
+    expect(stayReason(other, here)).toBe(
+      "US - Seattle tested 15% faster, but you may not notice a difference that small, and it can change from one check to the next.",
+    );
+    expect(stayReason({ ...other, pingMs: 50 }, here)).toBe(
+      "US - Seattle tested 15% faster, but you may not notice a difference that small. US - Chicago responds 20 ms sooner, which can matter more.",
+    );
+  });
+
+  it("claims no gain when there is none", () => {
+    expect(stayReason({ ...other, mbps: 195, pingMs: 12 }, here)).toBe(
+      "US - Seattle is about as fast, so a switch wouldn't get you more speed.",
+    );
   });
 });
 

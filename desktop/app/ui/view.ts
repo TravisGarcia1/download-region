@@ -42,6 +42,7 @@ export const viewSchema = z.object({
     z.object({
       at: z.number(),
       current: z.nullable(z.int()),
+      best: z.nullable(z.int()),
       rows: z.array(row),
       duringDownload: z.boolean(),
     }),
@@ -52,6 +53,7 @@ export const viewSchema = z.object({
       from: region,
       at: z.number(),
       deferred: z.boolean(),
+      small: z.boolean(),
     }),
   ),
   notice: z.nullable(z.string()),

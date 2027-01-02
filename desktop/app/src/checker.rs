@@ -121,7 +121,7 @@ pub async fn watch(app: AppHandle) {
                 && inner
                     .memory
                     .offer
-                    .is_some_and(|offer| plan::still_fresh(&offer, now()))
+                    .is_some_and(|offer| plan::can_wait_for_steam_to_close(&offer, now()))
         };
         if waiting {
             switch_if_steam_closed(&app).await;
@@ -257,6 +257,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
         inner.memory.last = Some(Check {
             at,
             current: look.current,
+            best: policy::recommended(look.current, results),
             rows: memory::measured_rows(results),
             during_download: look.state == SteamState::Downloading,
         });
@@ -280,6 +281,7 @@ async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[Reg
                 }
                 Some(offer)
             }
+            (Action::Mention(cell), Some(from)) => Some(plan::mention(cell, from, at)),
             (Action::Apply(cell), _) => {
                 apply = Some(cell);
                 None
@@ -306,7 +308,7 @@ async fn switch_if_steam_closed(app: &AppHandle) {
         core.lock()
             .memory
             .offer
-            .filter(|offer| plan::still_fresh(offer, now()))
+            .filter(|offer| plan::can_wait_for_steam_to_close(offer, now()))
     };
     if fresh(&core).is_none() || core.lock().settings.when_faster == WhenFaster::ShowOnly {
         return;
@@ -324,7 +326,7 @@ async fn switch_if_steam_closed(app: &AppHandle) {
         .filter(|look| look.state == SteamState::Closed)
         .and_then(|look| Some((look.install?, look.current)));
     match (
-        taken.filter(|offer| plan::still_fresh(offer, now())),
+        taken.filter(|offer| plan::can_wait_for_steam_to_close(offer, now())),
         closed_install,
     ) {
         (Some(offer), Some((install, current))) => {
