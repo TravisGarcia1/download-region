@@ -20,11 +20,12 @@ import {
   type TestSize,
 } from "./measure";
 import {
+  closeBehind,
   pickForFullTest,
   rankByPing,
   rankByShortSpeed,
   rankRegions,
-  sameSpeedAsTop,
+  respondsSooner,
   type RegionResult,
 } from "./rank";
 import { REGIONS, SPEED_REGIONS, type Region } from "./regions";
@@ -74,6 +75,7 @@ const readout = el("readout");
 const readoutLabel = el("readout-label");
 const announce = el("announce");
 const rankNote = el("rank-note");
+const stayNote = el("stay-note");
 const restTitle = el("rest-title");
 const restNote = el("rest-note");
 const list = el("list");
@@ -120,6 +122,7 @@ function resetBoard(regions: readonly Region[], state: BoardRow["state"]): void 
       { cell: r.cell, name: r.name, state, pingMs: undefined, mbps: undefined },
     ]),
   );
+  stayNote.textContent = "";
   rankNote.textContent = "The 3 fastest get a full download test here.";
   restTitle.textContent = "Short download";
   restNote.textContent = "Every Steam region downloads a little real game data first.";
@@ -133,20 +136,28 @@ function updateRow(cell: number, change: Partial<BoardRow>): void {
   drawLive();
 }
 
-function downloadedNote(sameSpeed: number): string {
-  return sameSpeed > 1
-    ? `These ${String(sameSpeed)} reach about the same speed, so the quickest to answer comes first.`
-    : "Real Steam game data, measured on your connection just now. Highest speed first.";
+function stayingPut(ranked: readonly RegionResult[]): string {
+  const [first] = ranked;
+  const close = closeBehind(ranked);
+  if (!first || close.length === 0) return "";
+  const names = close.map((r) => r.region.name).join(" or ");
+  const why = close.every((r) => respondsSooner(r, first))
+    ? `${close.length === 1 ? "It responds" : "They respond"} sooner, which can matter more than a speed difference this small.`
+    : "You may not notice a speed difference this small.";
+  return `Already on ${names}? We recommend staying. ${why}`;
 }
 
 function rankedBy(ranked: readonly RegionResult[], chunksOk: boolean): string {
   if (!chunksOk) {
     return "Steam's test files are unavailable right now, so regions are ranked by response time only.";
   }
-  const sameSpeed = sameSpeedAsTop(ranked).length;
-  return sameSpeed === 0
-    ? "No full download finished, so this ranking is less certain. Try again in a minute."
-    : downloadedNote(sameSpeed);
+  const [first, second] = ranked;
+  if (first?.mbps === undefined) {
+    return "No full download finished, so this ranking is less certain. Try again in a minute.";
+  }
+  return second?.mbps !== undefined && second.mbps > first.mbps
+    ? `${first.region.name} goes first. It's about as fast as ${second.region.name} and responds sooner.`
+    : "Real Steam game data, measured on your connection just now. Highest speed first.";
 }
 
 function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean, shared: boolean): void {
@@ -172,6 +183,7 @@ function drawRanking(ranked: readonly RegionResult[], chunksOk: boolean, shared:
   );
   drawMap(map, all);
   rankNote.textContent = rankedBy(ranked, chunksOk);
+  stayNote.textContent = stayingPut(ranked);
   const sampled = ranked.some((r) => r.shortMbps !== undefined);
   restTitle.textContent = sampled ? "Short download" : "Response time only";
   const shortNote = shared

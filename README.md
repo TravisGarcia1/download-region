@@ -36,8 +36,9 @@ Steam: it switches when it starts. Odd result?
 4. The 3 regions with the fastest short download, measured alone, get the full test, one at a time. Short speeds within 15% of
    the fastest count as a tie and go to the quickest to answer. The full test stops once the speed
    holds steady, or at 50 MB or 6 seconds per region (the heavier test: 150 MB or 10 seconds).
-   Speeds within 15% of the top count as a tie, and the quickest-answering of those is
-   recommended. The other regions are listed by their short download.
+   Speeds within 10% of the top count as a tie. Of the tied regions that answer within 5 ms of the
+   quickest one, the fastest is recommended. The rest are listed by speed, and the regions without
+   a full test by their short download.
 
 Steam's servers send no CORS headers, so responses are opaque. The page can't read the bytes,
 but Resource Timing reports when each download finished, and chunk sizes are known in advance.

@@ -11,7 +11,7 @@
 ## How the test works
 
 - The browser times how quickly each Steam download region answers, downloads a little public Steam game data from every region, then measures real speed on the 3 fastest.
-- Speeds within 15% of each other count as a tie and are ordered by response time, so the pick is not always the highest number.
+- Speeds within 10% of the fastest count as a tie. Of the tied regions that respond within 5 ms of the quickest one, the fastest wins, so the pick is not always the highest number.
 - Steam applies a new download region the next time it starts, and it can still add other servers during a download. Treat the answer as the best region to start from, not a guarantee.
 
 ## Links

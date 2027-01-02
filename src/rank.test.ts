@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  closeBehind,
   median,
   pickForFullTest,
   rankByPing,
   rankByShortSpeed,
   rankRegions,
-  sameSpeedAsTop,
+  respondsSooner,
   type RegionResult,
 } from "./rank";
 
@@ -122,13 +123,31 @@ describe("rankRegions", () => {
     expect(ranked.map((r) => r.region.name)).toEqual(["fastest", "closest", "unmeasured"]);
   });
 
-  it("treats speeds within 15% as a tie and prefers the lower response time", () => {
+  it("treats speeds within 10% as a tie and prefers the one that answers clearly sooner", () => {
     const ranked = rankRegions([
       result("far", 150, 50, 240),
-      result("near", 20, 50, 225),
-      result("slow", 10, 50, 120),
+      result("near", 20, 50, 216),
+      result("slow", 10, 50, 215),
     ]);
     expect(ranked.map((r) => r.region.name)).toEqual(["near", "far", "slow"]);
+  });
+
+  it("picks the higher speed when tied regions answer within 5 ms, whatever their load", () => {
+    const ranked = rankRegions([
+      result("quieter", 34, 10, 190),
+      result("faster", 39, 90, 200),
+      result("6 ms later", 40, 10, 205),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["faster", "6 ms later", "quieter"]);
+  });
+
+  it("lists the regions after the winner by speed", () => {
+    const ranked = rankRegions([
+      result("winner", 20, 50, 190),
+      result("third", 30, 50, 195),
+      result("second", 60, 50, 200),
+    ]);
+    expect(ranked.map((r) => r.region.name)).toEqual(["winner", "second", "third"]);
   });
 
   it("ranks the regions without a full test by their short download", () => {
@@ -160,19 +179,26 @@ describe("rankRegions", () => {
   });
 });
 
-describe("sameSpeedAsTop", () => {
-  it("returns the regions tied with the top speed, quickest answer first", () => {
-    const tied = sameSpeedAsTop([
-      result("far", 150, 50, 240),
-      result("near", 20, 50, 225),
-      result("slow", 10, 50, 120),
-      result("unmeasured", 5),
-    ]);
-    expect(tied.map((r) => r.region.name)).toEqual(["near", "far"]);
+describe("closeBehind", () => {
+  it("returns the other tested regions the winner beats by less than 20%", () => {
+    const ranked = [
+      result("winner", 20, 50, 240),
+      result("faster but later", 60, 50, 250),
+      result("close", 30, 50, 201),
+      result("20% slower", 30, 50, 200),
+      result("unmeasured", 10),
+    ];
+    expect(closeBehind(ranked).map((r) => r.region.name)).toEqual(["faster but later", "close"]);
   });
 
-  it("returns only the top region when nothing is close to it", () => {
-    const tied = sameSpeedAsTop([result("top", 30, 50, 400), result("slow", 10, 50, 120)]);
-    expect(tied.map((r) => r.region.name)).toEqual(["top"]);
+  it("returns nothing without a full test", () => {
+    expect(closeBehind([result("a", 10), result("b", 20)])).toEqual([]);
+  });
+});
+
+describe("respondsSooner", () => {
+  it("needs more than 5 ms", () => {
+    expect(respondsSooner(result("a", 24), result("b", 30))).toBe(true);
+    expect(respondsSooner(result("a", 25), result("b", 30))).toBe(false);
   });
 });
