@@ -12,7 +12,7 @@ window, and `download-region.exe` is a command-line test tool built on the same 
   when asked are the other choices). A scheduled check waits 15 minutes while Steam downloads, a
   game runs, Steam's log cannot be read, or Windows marks the connection as metered. It also tries
   again after 15 minutes when no region answers, as right after the PC wakes up.
-- When a region tests at least 25% faster, the setting "When a region tests at least 25% faster"
+- When a region tests at least 20% faster, the setting "When a region tests at least 20% faster"
   decides what happens:
   - Switch if Steam is closed, otherwise ask me (the default): while Steam is closed it switches
     silently. While Steam is open it shows a notification once and offers "Switch to <region>" in
@@ -67,8 +67,9 @@ None of this is documented by Valve, so a Steam update could change it.
    Short speeds within 15% of the fastest count as a tie and go to the closer region. The full
    test takes up to 50 MB or 6 seconds (150 MB or 10 seconds with `--heavy`), over 4 to 32
    connections, with the first second of ramp-up left out.
-4. Speeds within 15% of the top count as a tie and go to the closer region.
-5. It recommends a switch only when another region is at least 25% faster than the current one in
+4. The fastest region wins. Speeds within 10% of it count as a tie, and a tie goes to the fastest of
+   the regions that answer within 5 ms of the quickest one in it.
+5. It recommends a switch only when another region is at least 20% faster than the current one in
    the same run. While Steam is closed the app may switch on its own. While Steam is open it asks
    first, because switching restarts Steam. It never interrupts a running game.
    A speed marked "+" hit the data limit and counts the ramp-up, which costs a farther region more.
@@ -94,7 +95,9 @@ How it changes the setting:
 - A test while Steam is downloading may read lower than each region's full speed.
 - Steam spreads one download over many servers at once. The test measures the servers Steam tries
   first for each region, not Steam's exact mix.
-- Back-to-back runs on one line differ by up to about 25%, which is why a switch needs a 25% gain.
+- Back-to-back runs on one line differ by up to about 25%, which is why a switch needs a clear
+  gain. 20% is a trade-off: on modelled networks, 25% more often kept a region that really was
+  slower, and 15% more often switched for nothing.
 - Each run downloads up to about 440 MB (840 MB with `--heavy` or the heavier-test setting): 24
   regions at up to 10 MB, plus 4 full tests.
 - Windows only.

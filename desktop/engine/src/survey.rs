@@ -7,9 +7,9 @@ use tokio::task::JoinSet;
 use crate::catalog::{catalog, region_label};
 use crate::directory;
 use crate::measure::{self, Budget, SHORT, Speed};
-use crate::policy::SPEED_TIE;
 
 const HOSTS_PER_REGION: usize = 4;
+const SHORT_TIE: f64 = 0.85;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RegionResult {
@@ -68,7 +68,7 @@ pub async fn survey(
 }
 
 // On a line every region can fill, short downloads all read about the same and the top few
-// would be down to chance. Near-equal ones go to the quicker answer, as in the final ranking.
+// would be down to chance. Near-equal ones go to the quicker answer.
 // `answered` comes in ping order.
 fn full_test_order(
     results: &[RegionResult],
@@ -84,7 +84,7 @@ fn full_test_order(
     let top = sampled.iter().map(|&i| short_mbps(i)).fold(0.0, f64::max);
     let (mut order, mut slower): (Vec<usize>, Vec<usize>) = sampled
         .into_iter()
-        .partition(|&i| short_mbps(i) >= top * SPEED_TIE);
+        .partition(|&i| short_mbps(i) >= top * SHORT_TIE);
     slower.sort_by(|&a, &b| short_mbps(b).total_cmp(&short_mbps(a)));
     order.extend(slower);
     order.truncate(speed_tests);

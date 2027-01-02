@@ -1,13 +1,13 @@
-use std::cmp::Ordering;
+use std::time::Duration;
 
 use crate::content_log::LogSummary;
-use crate::measure::Speed;
 use crate::survey::RegionResult;
 
 // Back-to-back runs on one line differ by up to about 25% (measured for the website on
-// 2026-12-17), so speeds within 15% count as a tie and a switch needs a clear 25% gain.
-pub const SPEED_TIE: f64 = 0.85;
-const SWITCH_GAIN: f64 = 1.25;
+// 2026-12-17), so close speeds count as a tie and a switch needs a clear gain.
+const SPEED_TIE: f64 = 0.9;
+const PING_TIE: Duration = Duration::from_millis(5);
+const SWITCH_GAIN: f64 = 1.2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SteamState {
@@ -37,29 +37,27 @@ pub fn steam_state(running: bool, log: Option<&LogSummary>) -> SteamState {
     }
 }
 
-pub fn ranked(results: &[RegionResult]) -> Vec<&RegionResult> {
-    let top = results
-        .iter()
-        .filter_map(|r| r.speed)
-        .map(|s| s.mbps)
-        .fold(0.0, f64::max);
-    let near = |r: &RegionResult| r.speed.is_some_and(|s| s.mbps >= top * SPEED_TIE);
-    let by_ping = |a: &&RegionResult, b: &&RegionResult| match (a.ping, b.ping) {
-        (Some(x), Some(y)) => x.cmp(&y),
-        (Some(_), None) => Ordering::Less,
-        (None, Some(_)) => Ordering::Greater,
-        (None, None) => Ordering::Equal,
+pub fn ranked<'a>(results: impl IntoIterator<Item = &'a RegionResult>) -> Vec<&'a RegionResult> {
+    let mut order: Vec<&RegionResult> = results.into_iter().collect();
+    order.sort_by_key(|r| (r.ping.is_none(), r.ping));
+    order.sort_by(|a, b| speed_of(b).total_cmp(&speed_of(a)));
+    if let Some(i) = winner(&order) {
+        order[..=i].rotate_right(1);
+    }
+    order
+}
+
+// Among regions about as fast as the fastest, a clearly quicker answer wins. Response times a few
+// milliseconds apart say nothing, so there the faster download wins.
+fn winner(fastest_first: &[&RegionResult]) -> Option<usize> {
+    let top = fastest_first.first()?.speed?.mbps;
+    let tied = || {
+        fastest_first
+            .iter()
+            .take_while(|r| speed_of(r) >= top * SPEED_TIE)
     };
-    let mut ties: Vec<&RegionResult> = results.iter().filter(|r| near(r)).collect();
-    ties.sort_by(by_ping);
-    let mut slower: Vec<&RegionResult> = results
-        .iter()
-        .filter(|r| r.speed.is_some() && !near(r))
-        .collect();
-    slower.sort_by(|a, b| speed_of(b).total_cmp(&speed_of(a)));
-    let mut untested: Vec<&RegionResult> = results.iter().filter(|r| r.speed.is_none()).collect();
-    untested.sort_by(by_ping);
-    ties.into_iter().chain(slower).chain(untested).collect()
+    let quickest = tied().filter_map(|r| r.ping).min()?;
+    tied().position(|r| r.ping.is_some_and(|ping| ping <= quickest + PING_TIE))
 }
 
 // Steam reads the region only when it starts, so a switch while it runs means a restart. That
@@ -75,10 +73,12 @@ pub fn decide(current: u32, results: &[RegionResult], state: SteamState) -> Acti
     };
     // A capped reading counts the ramp-up, which costs a farther region more, and an uncapped one
     // leaves it out. Only a capped region that is no closer can't look faster than it is.
-    let comparable = |r: &RegionResult, s: Speed| !now.capped || (s.capped && r.ping >= here.ping);
-    let Some((best, speed)) = ranked(results)
-        .into_iter()
-        .find_map(|r| r.speed.filter(|&s| comparable(r, s)).map(|s| (r.cell, s)))
+    let comparable = |r: &&RegionResult| {
+        !now.capped || (r.speed.is_some_and(|s| s.capped) && r.ping >= here.ping)
+    };
+    let Some((best, speed)) = ranked(results.iter().filter(comparable))
+        .first()
+        .and_then(|r| Some((r.cell, r.speed?)))
     else {
         return Action::Keep;
     };
@@ -101,6 +101,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::measure::Speed;
 
     fn region(cell: u32, ping_ms: u64, mbps: Option<f64>) -> RegionResult {
         RegionResult {
@@ -135,6 +136,26 @@ mod tests {
             region(4, 90, Some(100.0)),
         ];
         assert_eq!(cells(&ranked(&results)), [1, 31, 4]);
+    }
+
+    #[test]
+    fn ties_with_near_equal_response_times_go_to_the_faster_region() {
+        let results = [
+            region(1, 40, Some(180.0)),
+            region(65, 43, Some(190.0)),
+            region(31, 60, Some(198.0)),
+        ];
+        assert_eq!(cells(&ranked(&results)), [65, 31, 1]);
+    }
+
+    #[test]
+    fn regions_without_a_speed_come_last_in_ping_order() {
+        let results = [
+            region(4, 90, None),
+            region(5, 5, None),
+            region(1, 10, Some(90.0)),
+        ];
+        assert_eq!(cells(&ranked(&results)), [1, 5, 4]);
     }
 
     #[test]
@@ -183,7 +204,7 @@ mod tests {
 
     #[test]
     fn keeps_the_region_without_a_clear_gain() {
-        let results = [region(1, 10, Some(200.0)), region(31, 50, Some(240.0))];
+        let results = [region(1, 10, Some(200.0)), region(31, 50, Some(235.0))];
         assert_eq!(decide(1, &results, SteamState::Closed), Action::Keep);
         assert_eq!(decide(31, &results, SteamState::Closed), Action::Keep);
     }
@@ -199,7 +220,7 @@ mod tests {
         let faster = [capped(1, 10, 150.0), capped(31, 50, 240.0)];
         assert_eq!(decide(1, &faster, SteamState::Closed), Action::Apply(31));
         assert_eq!(decide(1, &faster, SteamState::Idle), Action::Offer(31));
-        let close = [capped(1, 10, 150.0), capped(31, 50, 185.0)];
+        let close = [capped(1, 10, 150.0), capped(31, 50, 175.0)];
         assert_eq!(decide(1, &close, SteamState::Closed), Action::Keep);
         let uncapped = [capped(1, 10, 150.0), region(31, 50, Some(240.0))];
         assert_eq!(decide(1, &uncapped, SteamState::Closed), Action::Keep);
