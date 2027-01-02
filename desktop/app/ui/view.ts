@@ -52,7 +52,6 @@ export const viewSchema = z.object({
       from: region,
       at: z.number(),
       deferred: z.boolean(),
-      fresh: z.boolean(),
     }),
   ),
   notice: z.nullable(z.string()),
