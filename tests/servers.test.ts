@@ -122,6 +122,31 @@ describe("handler", () => {
     expect(body.regions).toHaveLength(REGIONS.length);
     expect(body.chunksOk).toBe(true);
     expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("s-maxage=300");
+    expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("stale-while-revalidate=21600");
+  });
+
+  it.each([
+    ["Steam fails to answer", new Response(null, { status: 503 }), undefined],
+    ["Steam lists no servers at all", Response.json(directory([])), undefined],
+    ["its servers fail the chunk check", undefined, new Response(null, { status: 503 })],
+  ])("keeps a list without a region only briefly when %s", async (_, listing, check) => {
+    const [gone] = REGIONS;
+    if (!gone) throw new Error("no regions");
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = steam(realSize);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        if (listing && url.endsWith(`cell_id=${String(gone.cell)}`))
+          return Promise.resolve(listing);
+        if (check && new URL(url).hostname === hostFor(gone.cell)) return Promise.resolve(check);
+        return answers(url, init);
+      }),
+    );
+    const res = await handler(request());
+    const body = (await res.json()) as { regions: unknown[] };
+    expect(body.regions).toHaveLength(REGIONS.length - 1);
+    expect(res.headers.get("Netlify-CDN-Cache-Control")).toContain("stale-while-revalidate=600");
   });
 
   it("leaves out regions whose servers lack the test chunks", async () => {

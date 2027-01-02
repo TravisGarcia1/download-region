@@ -5,17 +5,23 @@ import { CHUNKS, REGIONS, STEAM_HOST, type Region, type RegionServers } from "..
 const DIRECTORY =
   "https://api.steampowered.com/IContentServerDirectoryService/GetServersForSteamPipe/v1/?cell_id=";
 const HOSTS_PER_REGION = 3;
+// A visit after a quiet spell gets the last good list at once while a fresh one loads for the next
+// visitor. One failed request could hide a region, so a list with a gap is replaced sooner.
+const GOOD_LIST_STALE_S = 21_600;
+const PARTIAL_LIST_STALE_S = 600;
 
 const directorySchema = z.object({
   response: z.object({
-    servers: z.array(
-      z.object({
-        type: z.string(),
-        cell_id: z.number().optional(),
-        host: z.string(),
-        weighted_load: z.number(),
-      }),
-    ),
+    servers: z
+      .array(
+        z.object({
+          type: z.string(),
+          cell_id: z.number().optional(),
+          host: z.string(),
+          weighted_load: z.number(),
+        }),
+      )
+      .min(1),
   }),
 });
 
@@ -33,9 +39,8 @@ export function pickServers(region: Region, directory: Directory): RegionServers
 
 async function fetchRegion(region: Region): Promise<RegionServers | undefined> {
   const res = await fetch(DIRECTORY + String(region.cell), { signal: AbortSignal.timeout(5000) });
-  if (!res.ok) return undefined;
-  const parsed = directorySchema.safeParse(await res.json());
-  const picked = parsed.success ? pickServers(region, parsed.data) : undefined;
+  if (!res.ok) throw new Error(`Steam answered ${String(res.status)}`);
+  const picked = pickServers(region, directorySchema.parse(await res.json()));
   if (!picked) console.warn(`Steam listed no servers of its own for cell ${String(region.cell)}`);
   return picked;
 }
@@ -80,6 +85,8 @@ async function checkRegion(region: RegionServers) {
 export default async function handler(req: Request): Promise<Response> {
   if (new URL(req.url).search) return new Response("Not found", { status: 404 });
   const settled = await Promise.allSettled(REGIONS.map(fetchRegion));
+  const failed = settled.filter((r) => r.status === "rejected");
+  for (const { reason } of failed) console.warn(`Region not listed: ${String(reason)}`);
   const regions = settled.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
   if (regions.length === 0) {
     return Response.json({ error: "Steam's server list is unavailable" }, { status: 502 });
@@ -88,12 +95,14 @@ export default async function handler(req: Request): Promise<Response> {
   // Unless some host shows the chunks, the page ranks every region by response time alone.
   const chunksOk = checked.some((c) => c.checks.includes("holds chunks"));
   const testable = checked.flatMap((c) => (c.region.hosts.length > 0 ? [c.region] : []));
+  const complete = chunksOk && failed.length === 0 && testable.length === regions.length;
+  const staleFor = complete ? GOOD_LIST_STALE_S : PARTIAL_LIST_STALE_S;
   return Response.json(
     { regions: chunksOk ? testable : regions, chunksOk },
     {
       headers: {
         "Cache-Control": "public, max-age=60",
-        "Netlify-CDN-Cache-Control": "public, durable, s-maxage=300, stale-while-revalidate=600",
+        "Netlify-CDN-Cache-Control": `public, durable, s-maxage=300, stale-while-revalidate=${String(staleFor)}`,
       },
     },
   );
