@@ -213,12 +213,14 @@ async fn measure(app: &AppHandle, current: Option<u32>) -> Vec<RegionResult> {
 
 async fn conclude(app: &AppHandle, install: Install, look: &Look, results: &[RegionResult]) {
     let core = core_of(app);
-    let state = refresh(app)
-        .await
-        .map_or(SteamState::Unknown, |after| after.state);
-    let action = look.current.map_or(Action::Keep, |current| {
-        policy::decide(current, results, state)
-    });
+    let after = refresh(app).await;
+    // Someone who picked another region in Steam during the check keeps it.
+    let action = match (look.current, after) {
+        (Some(current), Some(after)) if after.current == Some(current) => {
+            policy::decide(current, results, after.state)
+        }
+        _ => Action::Keep,
+    };
     let at = now();
     let mut announce = None;
     let mut apply = None;
@@ -332,13 +334,12 @@ async fn switch_closed_steam(app: &AppHandle, install: Install, cell: u32) {
 
 pub async fn switch_now(app: &AppHandle) {
     let core = core_of(app);
+    let Some(offer) = core.lock().standing_offer() else {
+        return;
+    };
     if !core.claim(Activity::Switching { slow: false }) {
         return;
     }
-    let Some(offer) = core.lock().memory.offer else {
-        release(app);
-        return;
-    };
     let name = label(offer.cell);
     let restarted = restart(app, Change::Region(offer.cell)).await;
     {
